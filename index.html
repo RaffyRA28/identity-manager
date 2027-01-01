@@ -393,6 +393,11 @@
             </div>
           </div>
         </div>
+
+        <!-- Personalized Profile Summary / Narrative -->
+        <div id="profileNarrativeBox" class="mt-6 pt-6 border-t border-juveBorder">
+          <!-- Populated dynamically by JS -->
+        </div>
       </div>
     </section>
 
@@ -943,6 +948,53 @@
       return 'The Pragmatic Survivors';
     }
 
+    function generateProfileNarrative(scores, archetype, contradictions) {
+      const axisMeta = {
+        ID_TEC: { name: 'Technical Identity', tip: 'Protect brave 1v1s, rotations (70/30), and decision-making over short-term match results.' },
+        CONT_MET: { name: 'Methodological Continuity', tip: 'Keep a unified tactical language and brief under 60 seconds across U6–U17.' },
+        BASE_MOT: { name: 'Motor Foundation & Joy', tip: 'Shield U5–U6 from premature standings and safeguard multilateral motor play.' },
+        SOST_ECO: { name: 'Financial Sustainability', tip: 'Avoid expensive comfort fixes (like extra pitch rentals or dual tournaments) when constraints hit.' },
+        TEN_AMB: { name: 'Environment & Resilience', tip: 'Proactively educate parents and the board on long-term development before crises erupt.' }
+      };
+
+      const entries = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+      const highestKey = entries[0][0];
+      const highestVal = entries[0][1];
+      const lowestKey = entries[entries.length - 1][0];
+      const lowestVal = entries[entries.length - 1][1];
+      const above60 = entries.filter(e => e[1] >= 60);
+      const below60 = entries.filter(e => e[1] < 60);
+
+      const archetypesDesc = {
+        'The Complete Academy': 'You achieved a rare balance across almost every pillar of the season. You defended your football identity while managing people, pressure, and resources without breaking the method.',
+        'The Mud Purists': 'You generated a strong, authentic Technical Identity by refusing shortcuts and putting the player first—even when it caused friction with parents, boards, or tough weather conditions.',
+        'The Visionary Spenders': 'You consistently protected your technical principles and invested heavily to align staff and players. Your identity is clear, though it came at a steep financial cost.',
+        'The Risk-Averse Managers': 'You kept the Academy financially safe and minimized risk, avoiding budget crises. However, playing it safe forced compromises that diluted your technical identity on the pitch.',
+        'The Facade Academy': 'You kept the external environment happy—parents, trophies, and short-term optics—but sacrificed the core methodology and visible behaviors that make your Academy recognizable.',
+        'The Method Architects': 'Your biggest strength was structural coherence from U5 to U17. You built clear rules, short briefings, and continuity across age groups.',
+        'The Spark Protectors': 'You fiercely guarded the youngest age groups, prioritizing joy, motor foundations, and long-term growth over premature competition.',
+        'The Pragmatic Survivors': 'You navigated the season with tactical compromises, balancing pressure from all sides without taking extreme risks. You survived the year, though your identity remained partially blended.'
+      };
+
+      const summary = archetypesDesc[archetype] || archetypesDesc['The Pragmatic Survivors'];
+      const achievedText = above60.length > 0
+        ? `You crossed the KPI 60 threshold in <strong>${above60.length} / 5</strong> areas, led by <strong>${axisMeta[highestKey].name} (${highestVal})</strong>.`
+        : `No axis crossed the KPI 60 threshold, with your highest score in <strong>${axisMeta[highestKey].name} (${highestVal})</strong>.`;
+
+      const costText = lowestVal < 60
+        ? `The biggest price you paid was <strong>${axisMeta[lowestKey].name} (${lowestVal})</strong>${contradictions.length > 0 ? `, plus a <strong>-${contradictions.length * 5}</strong> Mirror coherence penalty on Technical Identity` : ''}.`
+        : `Remarkably, no axis fell below the 60 threshold${contradictions.length > 0 ? `, though you triggered a <strong>-${contradictions.length * 5}</strong> Mirror coherence penalty` : ''}.`;
+
+      let tipText = axisMeta[lowestKey].tip;
+      if (contradictions.length > 0) {
+        tipText = `First, align your self-perception with your decisions (${contradictions.length} Mirror flag${contradictions.length > 1 ? 's' : ''}). On the pitch: ${axisMeta[lowestKey].tip}`;
+      } else if (below60.length === 0) {
+        tipText = 'Your profile is remarkably balanced. Keep stress-testing your non-negotiables against unexpected pressure in the next season.';
+      }
+
+      return { summary, achievedText, costText, tipText };
+    }
+
     async function finalizeSeason() {
       if (state.timerInterval) clearInterval(state.timerInterval);
 
@@ -1002,6 +1054,34 @@
           <ul class="text-xs list-disc pl-4 space-y-1">
             ${state.contradictions.map(c => `<li><strong>${c.q.split('—')[0].trim()}:</strong> ${c.reason}</li>`).join('')}
           </ul>
+        `;
+      }
+
+      const narrative = generateProfileNarrative(state.scores, state.archetype, state.contradictions);
+      const narrativeBox = document.getElementById('profileNarrativeBox');
+      if (narrativeBox) {
+        narrativeBox.innerHTML = `
+          <div class="bg-juveGray border-l-4 border-juveGold rounded p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-juveGold">Season Profile · What You Built</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">${state.archetype}</span>
+            </div>
+            <p class="text-sm text-juveBlack font-medium leading-relaxed mb-4">${narrative.summary}</p>
+            <div class="grid sm:grid-cols-3 gap-3 text-xs">
+              <div class="bg-white p-3 rounded border border-juveBorder">
+                <div class="font-display font-bold uppercase text-juveGreen text-sm mb-1">✓ What You Achieved</div>
+                <p class="text-gray-700 leading-snug">${narrative.achievedText}</p>
+              </div>
+              <div class="bg-white p-3 rounded border border-juveBorder">
+                <div class="font-display font-bold uppercase text-juveRed text-sm mb-1">⚖ At What Cost</div>
+                <p class="text-gray-700 leading-snug">${narrative.costText}</p>
+              </div>
+              <div class="bg-white p-3 rounded border border-juveBorder">
+                <div class="font-display font-bold uppercase text-juveBlack text-sm mb-1">→ Suggestion</div>
+                <p class="text-gray-700 leading-snug">${narrative.tipText}</p>
+              </div>
+            </div>
+          </div>
         `;
       }
 
