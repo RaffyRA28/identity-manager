@@ -68,6 +68,11 @@
       background-color: #EAEAEA !important;
       border-color: #CCCCCC !important;
     }
+    .selected-option {
+      border-color: #C5A55A !important;
+      background-color: #FAF6EC !important;
+      box-shadow: 0 0 0 2px #C5A55A;
+    }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
@@ -278,12 +283,28 @@
         </p>
 
         <p class="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-3">
-          Lead Role opens the floor (~70 sec) · Choose one path (exact point deltas remain hidden until Season Verdict)
+          Lead Role opens the floor (~70 sec) · Select an option, then confirm below (exact point deltas remain hidden until Season Verdict)
         </p>
 
         <!-- Options A, B, C -->
         <div id="optionsContainer" class="space-y-3.5">
           <!-- Populated by JS -->
+        </div>
+
+        <!-- Inline Two-Step Confirmation Banner -->
+        <div id="confirmBanner" class="hidden mt-5 bg-juveCharcoal text-white border-l-4 border-juveGold rounded p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 fade-in">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-juveGold">Confirm your choice?</p>
+            <p id="confirmBannerText" class="text-sm font-medium text-white mt-0.5">You selected Option A.</p>
+          </div>
+          <div class="flex items-center gap-2.5 flex-shrink-0">
+            <button type="button" onclick="cancelPendingOption()" class="px-4 py-2 rounded text-xs font-bold uppercase tracking-wider border border-gray-500 text-gray-300 hover:border-white hover:text-white transition">
+              Cancel
+            </button>
+            <button type="button" onclick="confirmPendingOption()" class="btn-gold px-5 py-2 rounded font-display font-bold uppercase text-sm tracking-wider">
+              Confirm Choice →
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -297,7 +318,7 @@
             The Mirror
           </h2>
           <p class="text-sm text-gray-300">
-            No logo. No shield. Just your reflection after the final session. Answer honestly: claiming <strong>Yes</strong> when your choices contradicted it triggers a <strong>-5 penalty</strong> on Technical Identity.
+            No logo. No shield. Just your reflection after the final session. Answer honestly: claiming a positive answer when your choices contradicted it triggers a <strong>-5 penalty</strong> on Technical Identity.
           </p>
         </div>
 
@@ -455,9 +476,7 @@
   <!-- ========================================================= -->
   <script>
     /*****************************************************************
-     * 1. SUPABASE CONFIGURATION (PASTE YOUR CREDENTIALS HERE)
-     *    If left as placeholders, the app seamlessly falls back
-     *    to localStorage + Demo Simulation mode.
+     * 1. SUPABASE CONFIGURATION (ALREADY CONFIGURED)
      *****************************************************************/
     const SUPABASE_URL = 'https://jrzvqvljnendmtdzlejr.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_9l-NLAdahxnWwu3_D5Hpbg_kOrSGoNr';
@@ -478,7 +497,7 @@
 
     /*****************************************************************
      * 2. DATA: BEHAVIORS, SCENARIOS (SCENARIO 6 ALIGNED TO SLIDE),
-     *          MIRROR QUESTIONS, AND ARCHETYPES
+     *          MIRROR QUESTIONS WITH EXPLICIT LABELS, AND ARCHETYPES
      *****************************************************************/
     const BEHAVIORS_LIST = [
       'Quick decision-making in tight spaces',
@@ -601,11 +620,46 @@
     ];
 
     const MIRROR_QUESTIONS = [
-      { id: 1, text: '01 — Was the player the main protagonist — or was I?', conflictChoices: ['1B', '5B', '7B', '8B'], reason: 'You restricted rotations, kept fixed positions, or forced a derby start.' },
-      { id: 2, text: '02 — Did we play football — or did we only run drills?', conflictChoices: ['3C', '4B'], reason: 'You cancelled pitch play for video theory or allowed static line drills.' },
-      { id: 3, text: '03 — Did I manage mistakes with calm — or only punish them?', conflictChoices: ['6B', '8B'], reason: 'You prioritized error minimization over bravery or added match tension.' },
-      { id: 4, text: '04 — Was there real energy in the players and in my staff?', conflictChoices: ['9B', '10B'], reason: 'You cut base coaching staff hours or played a double game.' },
-      { id: 5, text: '05 — Did I use the difficulties?', conflictChoices: ['2B', '3B', '3C', '10C'], reason: 'You bought comfortable fixes or surrendered your identity to outside pressure.' }
+      {
+        id: 1,
+        text: '01 — Was the player the main protagonist — or was I?',
+        positiveLabel: 'The player was',
+        negativeLabel: 'I was (the coach)',
+        conflictChoices: ['1B', '5B', '7B', '8B'],
+        reason: 'You restricted rotations, kept fixed positions, or forced a derby start.'
+      },
+      {
+        id: 2,
+        text: '02 — Did we play football — or did we only run drills?',
+        positiveLabel: 'We played football',
+        negativeLabel: 'Mostly drills',
+        conflictChoices: ['3C', '4B'],
+        reason: 'You cancelled pitch play for video theory or allowed static line drills.'
+      },
+      {
+        id: 3,
+        text: '03 — Did I manage mistakes with calm — or only punish them?',
+        positiveLabel: 'With calm',
+        negativeLabel: 'I punished them',
+        conflictChoices: ['6B', '8B'],
+        reason: 'You prioritized error minimization over bravery or added match tension.'
+      },
+      {
+        id: 4,
+        text: '04 — Was there real energy in the players and in my staff?',
+        positiveLabel: 'Yes, real energy',
+        negativeLabel: 'No, low energy',
+        conflictChoices: ['9B', '10B'],
+        reason: 'You cut base coaching staff hours or played a double game.'
+      },
+      {
+        id: 5,
+        text: '05 — Did I use the difficulties?',
+        positiveLabel: 'Yes, I used them',
+        negativeLabel: 'No, I avoided them',
+        conflictChoices: ['2B', '3B', '3C', '10C'],
+        reason: 'You bought comfortable fixes or surrendered your identity to outside pressure.'
+      }
     ];
 
     const TABLE_COLORS = ['#141414', '#C5A55A', '#1E7A46', '#2563EB', '#B92B27'];
@@ -626,6 +680,8 @@
       timerInterval: null
     };
 
+    let pendingOption = null; // { sc, opt, btn }
+
     /*****************************************************************
      * 4. INITIALIZATION & NAVIGATION
      *****************************************************************/
@@ -643,7 +699,6 @@
       renderBehaviors();
       renderMirrorQuestions();
 
-      // Check URL param ?view=admin
       const params = new URLSearchParams(window.location.search);
       if (params.get('view') === 'admin') {
         switchMode('admin');
@@ -688,7 +743,7 @@
     function renderBehaviors() {
       const grid = document.getElementById('behaviorsGrid');
       grid.innerHTML = '';
-      BEHAVIORS_LIST.forEach((b, idx) => {
+      BEHAVIORS_LIST.forEach(b => {
         const div = document.createElement('button');
         div.type = 'button';
         div.className = 'behavior-btn text-left p-3.5 rounded border-2 border-gray-200 bg-white hover:border-juveBlack transition text-sm font-medium flex items-start gap-2.5';
@@ -737,15 +792,19 @@
       state.mirrorAnswers = {};
       state.contradictions = [];
       state.timerSeconds = 20 * 60;
+      pendingOption = null;
       startTimer();
       renderScenario();
       switchMode('scenario');
     }
 
     /*****************************************************************
-     * 6. SCREENS 2–11: SCENARIOS
+     * 6. SCREENS 2–11: SCENARIOS WITH TWO-STEP CONFIRMATION
      *****************************************************************/
     function renderScenario() {
+      pendingOption = null;
+      document.getElementById('confirmBanner').classList.add('hidden');
+
       const sc = SCENARIOS[state.currentScenarioIdx];
       document.getElementById('scenarioProgressText').textContent = `Scenario ${state.currentScenarioIdx + 1} of 10`;
       document.getElementById('scenarioMonthTag').textContent = sc.month;
@@ -766,7 +825,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.disabled = locked;
-        btn.className = `w-full text-left p-4 sm:p-5 rounded border-2 border-gray-200 hover:border-juveBlack bg-white transition flex flex-col gap-2 ${locked ? 'locked-option' : 'hover:shadow-md'}`;
+        btn.className = `scenario-option-btn w-full text-left p-4 sm:p-5 rounded border-2 border-gray-200 hover:border-juveBlack bg-white transition flex flex-col gap-2 ${locked ? 'locked-option' : 'hover:shadow-md'}`;
         btn.innerHTML = `
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-start gap-3">
@@ -781,9 +840,34 @@
             ${locked ? '<span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-red-100 text-juveRed">Locked: Budget &lt; 20</span>' : ''}
           </div>
         `;
-        btn.onclick = () => selectOption(sc, opt);
+        btn.onclick = () => selectPendingOption(sc, opt, btn);
         container.appendChild(btn);
       });
+    }
+
+    function selectPendingOption(sc, opt, btn) {
+      document.querySelectorAll('.scenario-option-btn').forEach(b => b.classList.remove('selected-option'));
+      btn.classList.add('selected-option');
+      pendingOption = { sc, opt, btn };
+
+      document.getElementById('confirmBannerText').textContent = `You selected Option ${opt.code} — click "Confirm Choice" to continue.`;
+      const banner = document.getElementById('confirmBanner');
+      banner.classList.remove('hidden');
+      banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function cancelPendingOption() {
+      document.querySelectorAll('.scenario-option-btn').forEach(b => b.classList.remove('selected-option'));
+      pendingOption = null;
+      document.getElementById('confirmBanner').classList.add('hidden');
+    }
+
+    function confirmPendingOption() {
+      if (!pendingOption) return;
+      const { sc, opt } = pendingOption;
+      pendingOption = null;
+      document.getElementById('confirmBanner').classList.add('hidden');
+      selectOption(sc, opt);
     }
 
     function clamp(val) {
@@ -805,7 +889,7 @@
     }
 
     /*****************************************************************
-     * 7. SCREEN 12: THE MIRROR
+     * 7. SCREEN 12: THE MIRROR (EXPLICIT LABELS)
      *****************************************************************/
     function renderMirrorQuestions() {
       const container = document.getElementById('mirrorQuestionsContainer');
@@ -815,9 +899,9 @@
         div.className = 'bg-black/40 border border-gray-700 p-4 rounded flex flex-col sm:flex-row sm:items-center justify-between gap-3';
         div.innerHTML = `
           <p class="text-sm sm:text-base font-medium text-white">${q.text}</p>
-          <div class="flex gap-2 flex-shrink-0">
-            <button type="button" onclick="answerMirror(${q.id}, true, this)" data-q="${q.id}" class="mirror-btn-${q.id} px-4 py-1.5 rounded text-xs font-bold uppercase tracking-wider border border-gray-500 text-gray-300 hover:border-juveGold transition">Yes</button>
-            <button type="button" onclick="answerMirror(${q.id}, false, this)" data-q="${q.id}" class="mirror-btn-${q.id} px-4 py-1.5 rounded text-xs font-bold uppercase tracking-wider border border-gray-500 text-gray-300 hover:border-juveGold transition">No</button>
+          <div class="flex flex-wrap gap-2 flex-shrink-0">
+            <button type="button" onclick="answerMirror(${q.id}, true, this)" data-q="${q.id}" class="mirror-btn-${q.id} px-3.5 py-2 rounded text-xs font-bold uppercase tracking-wider border border-gray-500 text-gray-200 hover:border-juveGold transition">${q.positiveLabel}</button>
+            <button type="button" onclick="answerMirror(${q.id}, false, this)" data-q="${q.id}" class="mirror-btn-${q.id} px-3.5 py-2 rounded text-xs font-bold uppercase tracking-wider border border-gray-500 text-gray-200 hover:border-juveGold transition">${q.negativeLabel}</button>
           </div>
         `;
         container.appendChild(div);
@@ -828,9 +912,9 @@
       state.mirrorAnswers[qId] = ans;
       document.querySelectorAll(`.mirror-btn-${qId}`).forEach(b => {
         b.classList.remove('bg-juveGold', 'text-juveBlack', 'border-juveGold');
-        b.classList.add('text-gray-300', 'border-gray-500');
+        b.classList.add('text-gray-200', 'border-gray-500');
       });
-      btn.classList.remove('text-gray-300', 'border-gray-500');
+      btn.classList.remove('text-gray-200', 'border-gray-500');
       btn.classList.add('bg-juveGold', 'text-juveBlack', 'border-juveGold');
 
       const allAnswered = Object.keys(state.mirrorAnswers).length === MIRROR_QUESTIONS.length;
@@ -940,7 +1024,6 @@
     }
 
     async function saveSubmission(payload) {
-      // Save locally too
       const localList = JSON.parse(localStorage.getItem('im_submissions') || '[]');
       localList.push(payload);
       localStorage.setItem('im_submissions', JSON.stringify(localList));
@@ -968,12 +1051,19 @@
     function resetTableOnly() {
       if (state.timerInterval) clearInterval(state.timerInterval);
       state.behaviors = [];
+      state.mirrorAnswers = {};
+      pendingOption = null;
       document.getElementById('inputAcademyName').value = '';
       document.querySelectorAll('.behavior-btn').forEach(el => {
         el.classList.remove('border-juveBlack', 'bg-juveGray');
         el.querySelector('.check-box').classList.remove('bg-juveGold', 'border-juveGold');
       });
       document.getElementById('behaviorCounter').textContent = '0 / 3 Selected';
+      document.getElementById('behaviorCounter').className = 'text-xs font-bold px-2.5 py-0.5 rounded bg-gray-200 text-gray-700';
+      renderMirrorQuestions();
+      const submitBtn = document.getElementById('btnSubmitMirror');
+      submitBtn.disabled = true;
+      submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
       validateSetup();
       switchMode('setup');
     }
@@ -996,7 +1086,6 @@
 
       const polygonPoints = valArr => valArr.map((v, i) => pointOf(i, v).join(',')).join(' ');
 
-      // Grid rings (20, 40, 60, 80, 100)
       let gridSvg = '';
       [20, 40, 60, 80, 100].forEach(level => {
         const pts = polygonPoints(Array(n).fill(level));
@@ -1007,7 +1096,6 @@
         }
       });
 
-      // Axis lines & labels
       let axesSvg = '';
       AXES.forEach((ax, i) => {
         const [ex, ey] = pointOf(i, 100);
@@ -1016,7 +1104,6 @@
         axesSvg += `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="${size < 260 ? 11 : 13}" fill="#141414">${ax.short.toUpperCase()}</text>`;
       });
 
-      // Series polygons
       let dataSvg = '';
       seriesList.forEach(s => {
         const vals = AXES.map(a => s.scores[a.key] ?? 50);
@@ -1038,7 +1125,6 @@
       const list = await loadSubmissions();
       document.getElementById('submittedCount').textContent = list.length;
 
-      // Render cards
       const grid = document.getElementById('adminTablesGrid');
       grid.innerHTML = '';
       if (list.length === 0) {
@@ -1061,7 +1147,6 @@
         });
       }
 
-      // Render Overlaid Radar
       const overlaid = document.getElementById('overlaidRadarContainer');
       const legend = document.getElementById('overlaidLegend');
       if (list.length > 0) {
@@ -1078,7 +1163,6 @@
         legend.innerHTML = '';
       }
 
-      // Compute 3 Most Divisive Crossroads
       const divBox = document.getElementById('divisiveContainer');
       if (list.length < 2) {
         divBox.innerHTML = `<p class="text-sm text-gray-400 italic">Waiting for at least 2 tables to submit results...</p>`;
@@ -1093,7 +1177,7 @@
         });
         const maxC = Math.max(counts.A, counts.B, counts.C);
         const total = counts.A + counts.B + counts.C || 1;
-        const diversity = 1 - maxC / total; // higher = more split
+        const diversity = 1 - maxC / total;
         return { sc, counts, diversity, total };
       }).sort((a, b) => b.diversity - a.diversity).slice(0, 3);
 
