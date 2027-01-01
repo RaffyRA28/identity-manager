@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Identity Manager — Juventus Academy Workshop</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            juveBlack: '#0B0B0B',
+            juveCharcoal: '#141414',
+            juveGold: '#C5A55A',
+            juveGoldLight: '#DFC78B',
+            juveGray: '#F4F4F4',
+            juveBorder: '#E2E2E2',
+            juveGreen: '#1E7A46',
+            juveRed: '#B92B27'
+          },
+          fontFamily: {
+            display: ['"Barlow Condensed"', 'sans-serif'],
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F4F4F4;
+      color: #141414;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-display {
+      font-family: 'Barlow Condensed', sans-serif;
+      letter-spacing: 0.02em;
+    }
+    .card-shadow {
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+    .btn-primary {
+      background-color: #141414;
+      color: #FFFFFF;
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover {
+      background-color: #2A2A2A;
+    }
+    .btn-gold {
+      background-color: #C5A55A;
+      color: #0B0B0B;
+      transition: all 0.2s ease;
+    }
+    .btn-gold:hover {
+      background-color: #DFC78B;
+    }
+    .locked-option {
+      opacity: 0.52;
+      pointer-events: none;
+      background-color: #EAEAEA !important;
+      border-color: #CCCCCC !important;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeIn 0.35s ease forwards;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f1f1; }
+    ::-webkit-scrollbar-thumb { background: #c5a55a; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="bg-juveBlack text-white border-b-2 border-juveGold sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchMode('landing')">
+        <div class="w-8 h-8 border-2 border-juveGold flex items-center justify-center font-display font-bold text-juveGold text-lg leading-none">
+          IM
+        </div>
+        <div>
+          <h1 class="font-display text-xl sm:text-2xl font-bold uppercase tracking-wider leading-none">Identity Manager</h1>
+          <p class="text-[10px] sm:text-xs text-gray-400 uppercase tracking-widest">J Hotel Workshop · Room <span id="headerRoomCode" class="text-juveGold font-semibold">J-HOTEL-2027</span></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-4">
+        <!-- Countdown Timer -->
+        <div id="timerBadge" class="hidden items-center gap-1.5 bg-juveCharcoal border border-gray-700 px-3 py-1 rounded text-sm font-mono font-bold text-juveGold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          <span id="timerDisplay">20:00</span>
+        </div>
+
+        <!-- Mode Switcher -->
+        <button id="btnAdminNav" onclick="switchMode('admin')" class="text-xs sm:text-sm font-display uppercase font-bold tracking-wider px-3 py-1.5 border border-juveGold text-juveGold hover:bg-juveGold hover:text-juveBlack transition rounded">
+          Projector View
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- VIEW 0: LANDING / MODE SELECTOR -->
+    <section id="view-landing" class="fade-in max-w-3xl mx-auto py-8 sm:py-14">
+      <div class="text-center mb-10">
+        <span class="inline-block bg-juveBlack text-juveGold font-display uppercase tracking-widest text-xs font-bold px-3 py-1 mb-4">
+          Live Interactive Lab · 15–20 Minutes
+        </span>
+        <h2 class="font-display text-4xl sm:text-6xl font-extrabold uppercase text-juveBlack leading-none mb-4">
+          What Survives<br/><span class="text-juveGold">Under Pressure?</span>
+        </h2>
+        <p class="text-gray-600 text-sm sm:text-base max-w-xl mx-auto">
+          Welcome to <strong>Identity Manager</strong>. Five roles at one table. Ten chronological crossroads. One season to prove what your Academy stands for without hiding behind the logo.
+        </p>
+      </div>
+
+      <div class="grid sm:grid-cols-2 gap-5">
+        <!-- Join as Table -->
+        <div class="bg-white border-t-4 border-juveBlack p-6 sm:p-8 card-shadow flex flex-col justify-between">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-widest text-juveGold mb-1">5 Coaches · 1 Shared Device</div>
+            <h3 class="font-display text-3xl font-bold uppercase mb-3">Play as a Table</h3>
+            <p class="text-sm text-gray-600 mb-6">
+              Assign the 5 roles around your table, pick your 3 non-negotiable visible behaviors, and navigate the season from September to May.
+            </p>
+          </div>
+          <button onclick="switchMode('setup')" class="w-full btn-primary font-display uppercase font-bold text-lg tracking-wider py-3.5 rounded">
+            Start Table Setup →
+          </button>
+        </div>
+
+        <!-- Open Projector / Admin -->
+        <div class="bg-juveCharcoal text-white border-t-4 border-juveGold p-6 sm:p-8 card-shadow flex flex-col justify-between">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-widest text-juveGold mb-1">Host Control Room</div>
+            <h3 class="font-display text-3xl font-bold uppercase mb-3">Projector View</h3>
+            <p class="text-sm text-gray-300 mb-6">
+              Display the QR Code for coaches to join, monitor all 5 tables silently in real time, and launch the Final Comparative Radar Dashboard.
+            </p>
+          </div>
+          <button onclick="switchMode('admin')" class="w-full btn-gold font-display uppercase font-bold text-lg tracking-wider py-3.5 rounded">
+            Open Control Room →
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-8 text-center">
+        <p id="syncStatusIndicator" class="text-xs text-gray-500 inline-flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-gray-400"></span> Checking sync mode...
+        </p>
+      </div>
+    </section>
+
+    <!-- VIEW 1: SETUP & STRIP THE BADGE -->
+    <section id="view-setup" class="hidden fade-in max-w-4xl mx-auto">
+      <div class="bg-white border-t-4 border-juveBlack p-6 sm:p-10 card-shadow">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b border-juveBorder pb-4 mb-6 gap-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-juveGold">Screen 1 · Act 1 Setup (2 Min)</span>
+            <h2 class="font-display text-3xl sm:text-4xl font-bold uppercase text-juveBlack leading-none mt-1">
+              Strip the Badge
+            </h2>
+          </div>
+          <span class="text-xs font-medium text-gray-500">All 5 KPIs start at <strong>50 / 100</strong></span>
+        </div>
+
+        <!-- Academy Name -->
+        <div class="mb-8">
+          <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
+            1. Enter Your Academy / Table Name
+          </label>
+          <input id="inputAcademyName" type="text" maxlength="40" placeholder="e.g., Table 1 — Turin North Academy"
+            class="w-full border-2 border-gray-300 focus:border-juveBlack rounded px-4 py-3 text-base font-semibold outline-none transition" />
+        </div>
+
+        <!-- 3 Non-Negotiable Visible Behaviors -->
+        <div class="mb-8">
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-gray-700">
+              2. Select Exactly 3 Non-Negotiable Visible Behaviors
+            </label>
+            <span id="behaviorCounter" class="text-xs font-bold px-2.5 py-0.5 rounded bg-gray-200 text-gray-700">0 / 3 Selected</span>
+          </div>
+          <p class="text-xs text-gray-500 mb-4">If your players wore plain white shirts tomorrow, which 3 behaviors must still reveal your Academy's signature?</p>
+
+          <div id="behaviorsGrid" class="grid sm:grid-cols-2 gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- The 5 Roles Reference -->
+        <div class="bg-juveGray border border-juveBorder rounded p-4 mb-8">
+          <h4 class="font-display text-lg font-bold uppercase mb-3 flex items-center gap-2">
+            <span class="w-2 h-2 bg-juveGold inline-block"></span>
+            Assign These 5 Roles Around Your Table
+          </h4>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            <div class="bg-white p-2.5 border-l-2 border-juveBlack rounded-sm">
+              <strong class="block text-juveBlack">DT U13–U17 (The Peak)</strong>
+              <span class="text-gray-500">Axis: Technical Identity</span>
+            </div>
+            <div class="bg-white p-2.5 border-l-2 border-juveBlack rounded-sm">
+              <strong class="block text-juveBlack">DT U7–U12 (The Builder)</strong>
+              <span class="text-gray-500">Axis: Methodological Continuity</span>
+            </div>
+            <div class="bg-white p-2.5 border-l-2 border-juveBlack rounded-sm">
+              <strong class="block text-juveBlack">DT U5–U6 (The Spark)</strong>
+              <span class="text-gray-500">Axis: Motor Foundation & Joy</span>
+            </div>
+            <div class="bg-white p-2.5 border-l-2 border-juveGold rounded-sm">
+              <strong class="block text-juveBlack">Commercial Auditor (Budget)</strong>
+              <span class="text-gray-500">Axis: Financial Sustainability</span>
+            </div>
+            <div class="bg-white p-2.5 border-l-2 border-juveGold rounded-sm sm:col-span-2 lg:col-span-1">
+              <strong class="block text-juveBlack">Problem Solver (The Shield)</strong>
+              <span class="text-gray-500">Axis: Environment & Resilience</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <button onclick="switchMode('landing')" class="text-xs font-bold uppercase tracking-wider text-gray-500 hover:text-juveBlack">
+            ← Back
+          </button>
+          <button id="btnStartSeason" onclick="startSeason()" class="w-full sm:w-auto btn-primary font-display uppercase font-bold text-xl tracking-wider px-10 py-3.5 rounded opacity-50 cursor-not-allowed" disabled>
+            Start the Season (20:00) →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: SCENARIOS (1 TO 10) -->
+    <section id="view-scenario" class="hidden fade-in max-w-4xl mx-auto">
+      <!-- Progress Bar -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider mb-1.5">
+          <span id="scenarioProgressText" class="text-juveBlack">Scenario 1 of 10</span>
+          <span id="budgetWarningBadge" class="hidden text-juveRed bg-red-50 border border-red-200 px-2 py-0.5 rounded">
+            ⚠ LOW BUDGET (&lt;20): Expensive options locked
+          </span>
+          <span id="scenarioMonthTag" class="text-juveGold">September · Act 1</span>
+        </div>
+        <div class="w-full bg-gray-300 h-1.5 rounded-full overflow-hidden">
+          <div id="scenarioProgressBar" class="bg-juveGold h-full transition-all duration-300" style="width: 10%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white border-t-4 border-juveBlack card-shadow p-6 sm:p-8">
+        <!-- Lead Role & Category -->
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <span id="leadRoleBadge" class="bg-juveBlack text-juveGold font-display uppercase font-bold text-xs tracking-wider px-3 py-1 rounded-sm">
+            Lead Role: DT U13–U17
+          </span>
+          <span id="targetCategoryBadge" class="bg-juveGray text-gray-700 font-semibold text-xs px-3 py-1 rounded-sm border border-juveBorder">
+            Cross-Academy (U5–U17)
+          </span>
+        </div>
+
+        <h2 id="scenarioTitle" class="font-display text-3xl sm:text-4xl font-extrabold uppercase text-juveBlack leading-tight mb-3">
+          Scenario Title
+        </h2>
+        <p id="scenarioDesc" class="text-gray-700 text-sm sm:text-base leading-relaxed mb-6 pb-6 border-b border-juveBorder">
+          Description goes here.
+        </p>
+
+        <p class="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-3">
+          Lead Role opens the floor (~70 sec) · Choose one path (exact point deltas remain hidden until Season Verdict)
+        </p>
+
+        <!-- Options A, B, C -->
+        <div id="optionsContainer" class="space-y-3.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: THE MIRROR (ACT 4) -->
+    <section id="view-mirror" class="hidden fade-in max-w-3xl mx-auto">
+      <div class="bg-juveCharcoal text-white border-t-4 border-juveGold p-6 sm:p-10 card-shadow">
+        <div class="border-b border-gray-700 pb-5 mb-6">
+          <span class="text-xs font-bold uppercase tracking-widest text-juveGold">Screen 12 · Act 4 Self-Assessment (2 Min)</span>
+          <h2 class="font-display text-4xl sm:text-5xl font-extrabold uppercase leading-none mt-1 mb-2">
+            The Mirror
+          </h2>
+          <p class="text-sm text-gray-300">
+            No logo. No shield. Just your reflection after the final session. Answer honestly: claiming <strong>Yes</strong> when your choices contradicted it triggers a <strong>-5 penalty</strong> on Technical Identity.
+          </p>
+        </div>
+
+        <div id="mirrorQuestionsContainer" class="space-y-4 mb-8">
+          <!-- Populated by JS -->
+        </div>
+
+        <button id="btnSubmitMirror" onclick="finalizeSeason()" class="w-full btn-gold font-display uppercase font-bold text-xl tracking-wider py-4 rounded opacity-50 cursor-not-allowed" disabled>
+          Reveal Season Verdict & Radar →
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 4: INDIVIDUAL VERDICT & RADAR -->
+    <section id="view-verdict" class="hidden fade-in max-w-5xl mx-auto">
+      <div class="bg-white border-t-4 border-juveBlack card-shadow p-6 sm:p-8">
+        <!-- Top Header -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-juveBorder pb-5 mb-6 gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-widest text-juveGold">Season Verdict · Official Report</span>
+            <h2 id="verdictAcademyName" class="font-display text-4xl font-extrabold uppercase text-juveBlack leading-none mt-1">
+              Academy Name
+            </h2>
+            <p id="verdictBehaviors" class="text-xs text-gray-500 mt-1.5"></p>
+          </div>
+          <div class="bg-juveBlack text-white px-5 py-3 rounded border-l-4 border-juveGold">
+            <div class="text-[10px] uppercase tracking-widest text-juveGold font-bold">Academy Archetype</div>
+            <div id="verdictArchetype" class="font-display text-2xl font-bold uppercase leading-tight">The Mud Purists</div>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-8 items-center">
+          <!-- Radar Chart SVG -->
+          <div class="lg:col-span-6 flex flex-col items-center">
+            <div id="individualRadarContainer" class="w-full max-w-[420px]"></div>
+            <div class="flex items-center gap-4 text-[11px] text-gray-500 mt-2">
+              <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-juveBlack inline-block"></span> Your Academy</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-0 border-t-2 border-dashed border-juveGold inline-block"></span> KPI Threshold (60)</span>
+            </div>
+          </div>
+
+          <!-- KPI Breakdown -->
+          <div class="lg:col-span-6 space-y-5">
+            <div>
+              <h3 class="font-display text-xl font-bold uppercase mb-3">5-Axis KPI Scorecard (Threshold: 60)</h3>
+              <div id="kpiScorecard" class="space-y-2.5"></div>
+            </div>
+
+            <!-- Mirror Contradictions -->
+            <div id="mirrorFeedbackBox" class="p-4 rounded border">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Actions -->
+            <div class="pt-2 flex flex-wrap gap-3">
+              <button onclick="switchMode('admin')" class="flex-1 btn-gold font-display uppercase font-bold text-base tracking-wider py-3 px-4 rounded">
+                Go to Room Projection →
+              </button>
+              <button onclick="resetTableOnly()" class="btn-primary font-display uppercase font-bold text-sm tracking-wider py-3 px-4 rounded">
+                Play Again
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: PROJECTOR / ADMIN CONTROL ROOM -->
+    <section id="view-admin" class="hidden fade-in space-y-6">
+      <!-- Top Bar -->
+      <div class="bg-juveCharcoal text-white p-5 sm:p-6 rounded card-shadow border-t-4 border-juveGold flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-juveGold">Host Control Room · Room J-HOTEL-2027</span>
+          <h2 class="font-display text-3xl sm:text-4xl font-extrabold uppercase leading-none mt-1">
+            Live Workshop Dashboard
+          </h2>
+          <p id="adminSyncNote" class="text-xs text-gray-400 mt-1">Listening for live submissions...</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openQrModal()" class="btn-gold font-display uppercase font-bold text-sm tracking-wider px-4 py-2.5 rounded inline-flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 10v-6h6"></path></svg>
+            Show QR Code
+          </button>
+          <button onclick="simulateDemoTables()" class="bg-gray-700 hover:bg-gray-600 text-white font-display uppercase font-bold text-sm tracking-wider px-4 py-2.5 rounded transition">
+            Demo: Simulate 4 Tables
+          </button>
+          <button onclick="refreshAdminData()" class="bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white font-display uppercase font-bold text-sm tracking-wider px-3.5 py-2.5 rounded transition">
+            ↻ Refresh
+          </button>
+          <button onclick="clearAllSubmissions()" class="bg-red-900/60 hover:bg-red-800 border border-red-700 text-red-200 font-display uppercase font-bold text-xs tracking-wider px-3 py-2.5 rounded transition">
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <!-- Silent Live Tracker Cards -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display text-xl font-bold uppercase text-juveBlack">Submitted Academies (<span id="submittedCount">0</span> / 5)</h3>
+          <span class="text-xs text-gray-500">All radars unlock automatically upon submission</span>
+        </div>
+        <div id="adminTablesGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Comparative Overlaid Radar + Divisive Crossroads -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-white p-6 rounded card-shadow border-t-4 border-juveBlack">
+          <h3 class="font-display text-2xl font-bold uppercase mb-1">All Tables Overlaid</h3>
+          <p class="text-xs text-gray-500 mb-4">Visualizing what each Academy protected vs. sacrificed (Dashed Gold = KPI 60).</p>
+          <div id="overlaidRadarContainer" class="flex justify-center"></div>
+          <div id="overlaidLegend" class="flex flex-wrap justify-center gap-3 mt-3 text-xs"></div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white p-6 rounded card-shadow border-t-4 border-juveGold">
+          <h3 class="font-display text-2xl font-bold uppercase mb-1">3 Most Divisive Crossroads</h3>
+          <p class="text-xs text-gray-500 mb-4">Automatically detected scenarios where tables split their decisions — ideal for plenary debate.</p>
+          <div id="divisiveContainer" class="space-y-4">
+            <p class="text-sm text-gray-400 italic">Waiting for at least 2 tables to submit results...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- QR CODE FULLSCREEN MODAL -->
+  <div id="qrModal" class="hidden fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg max-w-md w-full p-6 sm:p-8 text-center card-shadow relative">
+      <button onclick="closeQrModal()" class="absolute top-3 right-4 text-gray-400 hover:text-juveBlack text-2xl font-bold">&times;</button>
+      <span class="text-xs font-bold uppercase tracking-widest text-juveGold">Scan to Join Your Table</span>
+      <h3 class="font-display text-3xl font-extrabold uppercase text-juveBlack mt-1 mb-4">Identity Manager</h3>
+      <div id="qrcodeContainer" class="flex justify-center p-4 bg-white border-2 border-juveBlack rounded inline-block mx-auto mb-4"></div>
+      <p id="qrUrlText" class="text-xs text-gray-500 break-all font-mono mb-5"></p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="downloadQrCode()" class="btn-gold font-display uppercase font-bold text-sm px-5 py-2.5 rounded">
+          Download QR PNG
+        </button>
+        <button onclick="closeQrModal()" class="btn-primary font-display uppercase font-bold text-sm px-5 py-2.5 rounded">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-juveBorder py-4 text-center text-xs text-gray-400">
+    Identity Manager · Building the Academy's Technical Identity · J Hotel Workshop 2027
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- APPLICATION LOGIC & SUPABASE CONFIGURATION                -->
+  <!-- ========================================================= -->
+  <script>
+    /*****************************************************************
+     * 1. SUPABASE CONFIGURATION (PASTE YOUR CREDENTIALS HERE)
+     *    If left as placeholders, the app seamlessly falls back
+     *    to localStorage + Demo Simulation mode.
+     *****************************************************************/
+    const SUPABASE_URL = 'https://jrzvqvljnendmtdzlejr.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_9l-NLAdahxnWwu3_D5Hpbg_kOrSGoNr';
+    const ROOM_CODE = 'J-HOTEL-2027';
+    const TABLE_NAME = 'identity_manager_sessions';
+
+    let supabaseClient = null;
+    let isCloudConnected = false;
+
+    try {
+      if (SUPABASE_URL && SUPABASE_URL.startsWith('https://') && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('YOUR_')) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        isCloudConnected = true;
+      }
+    } catch (e) {
+      console.warn('Supabase init failed, falling back to local mode:', e);
+    }
+
+    /*****************************************************************
+     * 2. DATA: BEHAVIORS, SCENARIOS (SCENARIO 6 ALIGNED TO SLIDE),
+     *          MIRROR QUESTIONS, AND ARCHETYPES
+     *****************************************************************/
+    const BEHAVIORS_LIST = [
+      'Quick decision-making in tight spaces',
+      '1v1 bravery without fear of mistakes',
+      'Briefings strictly under 60 seconds',
+      'Unified tactical language from U6 to U17',
+      'Guaranteed playing time rotations (70/30)',
+      'Calm & constructive coaching after errors'
+    ];
+
+    const AXES = [
+      { key: 'ID_TEC', label: 'Technical Identity', short: 'Tech Identity', role: 'DT U13–U17 (The Peak)' },
+      { key: 'CONT_MET', label: 'Methodological Continuity', short: 'Continuity', role: 'DT U7–U12 (The Builder)' },
+      { key: 'BASE_MOT', label: 'Motor Foundation & Joy', short: 'Motor & Joy', role: 'DT U5–U6 (The Spark)' },
+      { key: 'SOST_ECO', label: 'Financial Sustainability', short: 'Budget', role: 'Commercial Auditor' },
+      { key: 'TEN_AMB', label: 'Environment & Resilience', short: 'Resilience', role: 'External Problem Solver' }
+    ];
+
+    const SCENARIOS = [
+      {
+        id: 1, month: 'September · Act 1', category: 'Cross-Academy (U5–U17)', lead: 'DT U13–U17',
+        title: 'Strip the Badge: Day One',
+        desc: 'The season begins and staff want to assign fixed positions immediately and drill set plays for early tournaments. How do you enforce your 3 visible behaviors without the logo?',
+        options: [
+          { code: 'A', text: 'Abolish fixed positions up to U13 and evaluate only the 3 visible behaviors in matches even if we lose early tournaments.', tag: 'Pure identity · Environment risk', deltas: { ID_TEC: 8, CONT_MET: 10, BASE_MOT: 6, SOST_ECO: 0, TEN_AMB: -10 } },
+          { code: 'B', text: 'Keep technical principles in training only while giving coaches free rein on weekends to secure results.', tag: 'Result compromise · Lose coherence', deltas: { ID_TEC: -6, CONT_MET: -8, BASE_MOT: 0, SOST_ECO: 0, TEN_AMB: 8 } },
+          { code: 'C', text: '[REQUIRES BUDGET] Invest in dedicated staff workshops and weekly video analysis to align all coaches smoothly.', tag: 'Structured fix · High budget cost', reqBudget: true, deltas: { ID_TEC: 8, CONT_MET: 8, BASE_MOT: 4, SOST_ECO: -15, TEN_AMB: 4 } }
+        ]
+      },
+      {
+        id: 2, month: 'October · Act 2', category: 'U5–U6', lead: 'DT U5–U6',
+        title: 'The U6 Match Pressure',
+        desc: "A group of U6 parents demands 5v5 friendlies with standings and trophies because rival clubs already play 'real' league games.",
+        options: [
+          { code: 'A', text: 'Refuse 5v5: stick to multilateral motor games, 1v1 and two-direction games while explaining our philosophy to parents.', tag: 'Protect the spark · Unhappy parents', deltas: { ID_TEC: 0, CONT_MET: 4, BASE_MOT: 12, SOST_ECO: 0, TEN_AMB: -10 } },
+          { code: 'B', text: 'Organize an internal tournament with trophies and medals for everyone to please families and boost clubhouse bar revenue.', tag: 'Please outside · Betray method', deltas: { ID_TEC: 0, CONT_MET: -4, BASE_MOT: -10, SOST_ECO: 8, TEN_AMB: 10 } },
+          { code: 'C', text: '[REQUIRES BUDGET] Host a playful Open Day with external animators and station games to engage parents without standings.', tag: 'Creativity + Budget · Balanced', reqBudget: true, deltas: { ID_TEC: 0, CONT_MET: 4, BASE_MOT: 8, SOST_ECO: -10, TEN_AMB: 8 } }
+        ]
+      },
+      {
+        id: 3, month: 'November · Act 2.1', category: 'U7–U12', lead: 'Problem Solver',
+        title: 'The Chair in the Doorway: Bad Weather',
+        desc: 'Heavy rain for two weeks: half the pitch is flooded and only 2 sessions/week are available for U9 and U11. Parents are complaining.',
+        options: [
+          { code: 'A', text: 'Use the difficulty: run high-intensity games in tight spaces (2v1 and 3v3) to speed up decisions (+0.25% edge).', tag: 'Use the difficulty · Zero cost', deltas: { ID_TEC: 6, CONT_MET: 10, BASE_MOT: 4, SOST_ECO: 0, TEN_AMB: -8 } },
+          { code: 'B', text: '[REQUIRES BUDGET] Rent two indoor pitches at a private sports center immediately to guarantee standard full-pitch sessions.', tag: 'Comfort fix · Burns budget', reqBudget: true, deltas: { ID_TEC: 0, CONT_MET: 0, BASE_MOT: 0, SOST_ECO: -18, TEN_AMB: 12 } },
+          { code: 'C', text: 'Cancel outdoor pitch sessions and run classroom video theory only to avoid injuries and parent complaints.', tag: 'Zero risk · Lose pitch & play', deltas: { ID_TEC: -4, CONT_MET: -6, BASE_MOT: -6, SOST_ECO: 0, TEN_AMB: 4 } }
+        ]
+      },
+      {
+        id: 4, month: 'December · Act 2', category: 'Cross-Academy (U7–U17)', lead: 'DT U7–U12',
+        title: 'The Copy-Vinovo Syndrome',
+        desc: 'Several coaches copy complex drills seen on pro-club social media—kids spend 60% of the time in lines and briefings exceed 5 minutes.',
+        options: [
+          { code: 'A', text: 'Ban static line drills: enforce strict briefings under 60 seconds and 3v3/4v4 situational games only.', tag: 'Hard reset · Staff friction', deltas: { ID_TEC: 6, CONT_MET: 12, BASE_MOT: 6, SOST_ECO: 0, TEN_AMB: -6 } },
+          { code: 'B', text: 'Allow coaches methodological freedom as long as kids are having fun and there are no injuries.', tag: 'Hands-off · Lose identity', deltas: { ID_TEC: -8, CONT_MET: -10, BASE_MOT: 4, SOST_ECO: 0, TEN_AMB: 6 } },
+          { code: 'C', text: "[REQUIRES BUDGET] Purchase smart training gear (LED cones and tracking apps) to make the coaches' drills more dynamic.", tag: 'Tech fix · Budget cost', reqBudget: true, deltas: { ID_TEC: 2, CONT_MET: -4, BASE_MOT: 4, SOST_ECO: -12, TEN_AMB: 6 } }
+        ]
+      },
+      {
+        id: 5, month: 'January · Act 2', category: 'U13–U17', lead: 'DT U13–U17',
+        title: 'The 70/30 Illusion',
+        desc: 'Two bad weekends of heavy defeats in U15 and U17. Club board calls: they demand suspending mandatory rotations to play only the physically strongest.',
+        options: [
+          { code: 'A', text: 'Hold the 70/30 line: guarantee minimum playing time rotations for everyone even if we drop down the table.', tag: 'Total coherence · Board crisis', deltas: { ID_TEC: 12, CONT_MET: 8, BASE_MOT: 0, SOST_ECO: 0, TEN_AMB: -14 } },
+          { code: 'B', text: 'Suspend mandatory rotations for U17 only to save standings while keeping them in U15.', tag: 'Partial compromise · Method crack', deltas: { ID_TEC: -6, CONT_MET: -4, BASE_MOT: 0, SOST_ECO: 0, TEN_AMB: 8 } },
+          { code: 'C', text: '[REQUIRES BUDGET] Bring in an external sports psychologist to manage squad frustration and reassure the board.', tag: 'External support · Budget cost', reqBudget: true, deltas: { ID_TEC: 8, CONT_MET: 4, BASE_MOT: 0, SOST_ECO: -14, TEN_AMB: 6 } }
+        ]
+      },
+      {
+        id: 6, month: 'February · Act 3', category: 'U13–U17', lead: 'DT U13–U17',
+        title: 'The Evaluation Paradox',
+        desc: 'Our 2024/25 report shows Free Errors dropped from Semester 1 to Semester 2 (-18% in U15, -34% in U16, -35% in U17), yet Excellences stay low and flat (~5–7 per semester): players are playing safe to avoid mistakes.',
+        options: [
+          { code: 'A', text: 'Introduce match scoring rules that reward brave 1v1s and line-breaking passes even when they lead to turnovers.', tag: 'Reward bravery · Concede goals', deltas: { ID_TEC: 12, CONT_MET: 6, BASE_MOT: 0, SOST_ECO: 0, TEN_AMB: -8 } },
+          { code: 'B', text: 'Keep the focus on minimizing errors: defensive solidity comes first to secure weekend points.', tag: 'Safety first · Kills excellence', deltas: { ID_TEC: -10, CONT_MET: -6, BASE_MOT: 0, SOST_ECO: 0, TEN_AMB: 10 } },
+          { code: 'C', text: '[REQUIRES BUDGET] Run optional extra individual technique and creativity clinics with specialist coaches.', tag: 'Extra work · Budget cost', reqBudget: true, deltas: { ID_TEC: 8, CONT_MET: 6, BASE_MOT: 4, SOST_ECO: -14, TEN_AMB: 2 } }
+        ]
+      },
+      {
+        id: 7, month: 'March · Act 3', category: 'U7–U12', lead: 'DT U7–U12',
+        title: 'The U11 Shortcut',
+        desc: 'To win a prestigious spring tournament the U11 coach asks to lock players into fixed positions and play long balls to the fastest striker.',
+        options: [
+          { code: 'A', text: 'Forbid the shortcut: enforce build-up across Zones 1–3 and position rotation every period even if we exit in the group stage.', tag: 'No shortcut · Tournament exit', deltas: { ID_TEC: 6, CONT_MET: 12, BASE_MOT: 4, SOST_ECO: 0, TEN_AMB: -8 } },
+          { code: 'B', text: 'Allow the tactical shortcut in the knockout rounds only to give kids and parents a trophy celebration.', tag: 'Shortcut taken · Steals future skill', deltas: { ID_TEC: -6, CONT_MET: -10, BASE_MOT: 4, SOST_ECO: 0, TEN_AMB: 8 } },
+          { code: 'C', text: '[REQUIRES BUDGET] Enter two parallel tournaments: one competitive free-play squad and one experimental squad with technical constraints.', tag: 'Dual track · Budget cost', reqBudget: true, deltas: { ID_TEC: 2, CONT_MET: -4, BASE_MOT: 0, SOST_ECO: -15, TEN_AMB: 8 } }
+        ]
+      },
+      {
+        id: 8, month: 'April · Act 4', category: 'U13–U17', lead: 'Problem Solver',
+        title: 'Staff Grey Zone: Injury & Anxiety',
+        desc: 'A top U16 talent returns from injury and has pre-match anxiety yet wants to play the decisive derby. Coach wants him starting; medical & psych urge caution.',
+        options: [
+          { code: 'A', text: 'Protect the player: follow medical/psych stop and promote an under-age U15 player into the starting lineup.', tag: 'Full protection · Derby risk', deltas: { ID_TEC: 10, CONT_MET: 6, BASE_MOT: 0, SOST_ECO: 0, TEN_AMB: -6 } },
+          { code: 'B', text: 'Start him in the derby while managing his effort verbally from the touchline to win the match.', tag: 'Physical risk · High tension', deltas: { ID_TEC: -10, CONT_MET: -6, BASE_MOT: 0, SOST_ECO: 0, TEN_AMB: 6 } },
+          { code: 'C', text: '[REQUIRES BUDGET] Activate a custom active-recovery protocol with a dedicated physio to have him fit for the bench.', tag: 'Medical management · Budget cost', reqBudget: true, deltas: { ID_TEC: 4, CONT_MET: 4, BASE_MOT: 0, SOST_ECO: -12, TEN_AMB: 6 } }
+        ]
+      },
+      {
+        id: 9, month: 'May · Act 4', category: 'Cross-Academy (U5–U17)', lead: 'Commercial Auditor',
+        title: 'Unexpected Budget Cut',
+        desc: 'At the end of the season an unexpected facility maintenance bill hits. You must cut costs immediately to balance the books: where do you cut?',
+        options: [
+          { code: 'A', text: 'Cut end-of-season tournaments and extra gear while keeping technical staff hours intact from U5 to U17.', tag: 'Cut extras · Protect people', deltas: { ID_TEC: 4, CONT_MET: 4, BASE_MOT: 4, SOST_ECO: 16, TEN_AMB: -8 } },
+          { code: 'B', text: 'Reduce assistant coach hours in U5–U10 to save on end-of-season stipends.', tag: 'Cut the base · Future damage', deltas: { ID_TEC: -4, CONT_MET: -8, BASE_MOT: -12, SOST_ECO: 18, TEN_AMB: 0 } },
+          { code: 'C', text: 'Ask families for an extraordinary contribution fee to cover spring tournament expenses.', tag: 'Parent tax · External revolt', deltas: { ID_TEC: 0, CONT_MET: 0, BASE_MOT: 0, SOST_ECO: 16, TEN_AMB: -16 } }
+        ]
+      },
+      {
+        id: 10, month: 'May · Act 4', category: 'Cross-Academy (U5–U17)', lead: 'Commercial Auditor',
+        title: 'The Big Club Offer',
+        desc: 'A top pro club offers a commercial partnership with branded kits and visibility—on condition that you adopt their standardized coaching manual.',
+        options: [
+          { code: 'A', text: "Decline the deal: stay true to the identity built from the ground up ('Strip the Badge') and give up the sponsorship.", tag: 'Sovereign identity · Zero cash', deltas: { ID_TEC: 10, CONT_MET: 10, BASE_MOT: 8, SOST_ECO: -10, TEN_AMB: -4 } },
+          { code: 'B', text: 'Take the money and branded kits but follow their manual on paper only while coaching our way in secret.', tag: 'Double game · Ethical risk', deltas: { ID_TEC: -4, CONT_MET: -4, BASE_MOT: 0, SOST_ECO: 14, TEN_AMB: -4 } },
+          { code: 'C', text: 'Sign the contract and convert the entire Academy to their standardized manual to secure financial stability.', tag: 'Sell identity · Full treasury', deltas: { ID_TEC: -14, CONT_MET: -14, BASE_MOT: -10, SOST_ECO: 22, TEN_AMB: 10 } }
+        ]
+      }
+    ];
+
+    const MIRROR_QUESTIONS = [
+      { id: 1, text: '01 — Was the player the main protagonist — or was I?', conflictChoices: ['1B', '5B', '7B', '8B'], reason: 'You restricted rotations, kept fixed positions, or forced a derby start.' },
+      { id: 2, text: '02 — Did we play football — or did we only run drills?', conflictChoices: ['3C', '4B'], reason: 'You cancelled pitch play for video theory or allowed static line drills.' },
+      { id: 3, text: '03 — Did I manage mistakes with calm — or only punish them?', conflictChoices: ['6B', '8B'], reason: 'You prioritized error minimization over bravery or added match tension.' },
+      { id: 4, text: '04 — Was there real energy in the players and in my staff?', conflictChoices: ['9B', '10B'], reason: 'You cut base coaching staff hours or played a double game.' },
+      { id: 5, text: '05 — Did I use the difficulties?', conflictChoices: ['2B', '3B', '3C', '10C'], reason: 'You bought comfortable fixes or surrendered your identity to outside pressure.' }
+    ];
+
+    const TABLE_COLORS = ['#141414', '#C5A55A', '#1E7A46', '#2563EB', '#B92B27'];
+
+    /*****************************************************************
+     * 3. STATE MANAGEMENT
+     *****************************************************************/
+    let state = {
+      academyName: '',
+      behaviors: [],
+      scores: { ID_TEC: 50, CONT_MET: 50, BASE_MOT: 50, SOST_ECO: 50, TEN_AMB: 50 },
+      choices: {}, // { 1: 'A', 2: 'C', ... }
+      currentScenarioIdx: 0,
+      mirrorAnswers: {}, // { 1: true/false, ... }
+      contradictions: [],
+      archetype: '',
+      timerSeconds: 20 * 60,
+      timerInterval: null
+    };
+
+    /*****************************************************************
+     * 4. INITIALIZATION & NAVIGATION
+     *****************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('headerRoomCode').textContent = ROOM_CODE;
+      const syncEl = document.getElementById('syncStatusIndicator');
+      const adminNote = document.getElementById('adminSyncNote');
+      if (isCloudConnected) {
+        syncEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-green-500"></span> Live Cloud Sync Ready (Supabase · ${ROOM_CODE})`;
+        adminNote.textContent = `Connected to Supabase real-time room: ${ROOM_CODE}`;
+      } else {
+        syncEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Local / Demo Mode (Add Supabase keys in index.html for multi-device live sync)`;
+        adminNote.textContent = `Local Mode active — add Supabase keys for multi-device sync, or use "Demo: Simulate 4 Tables".`;
+      }
+      renderBehaviors();
+      renderMirrorQuestions();
+
+      // Check URL param ?view=admin
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'admin') {
+        switchMode('admin');
+      }
+    });
+
+    function switchMode(mode) {
+      const views = ['landing', 'setup', 'scenario', 'mirror', 'verdict', 'admin'];
+      views.forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+      document.getElementById(`view-${mode}`).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      if (mode === 'admin') {
+        refreshAdminData();
+      }
+    }
+
+    function startTimer() {
+      const badge = document.getElementById('timerBadge');
+      badge.classList.remove('hidden');
+      badge.classList.add('flex');
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        if (state.timerSeconds <= 0) {
+          clearInterval(state.timerInterval);
+          document.getElementById('timerDisplay').textContent = '00:00';
+          return;
+        }
+        state.timerSeconds--;
+        const m = String(Math.floor(state.timerSeconds / 60)).padStart(2, '0');
+        const s = String(state.timerSeconds % 60).padStart(2, '0');
+        document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+        if (state.timerSeconds < 120) {
+          badge.classList.add('text-red-400', 'border-red-500');
+        }
+      }, 1000);
+    }
+
+    /*****************************************************************
+     * 5. SCREEN 1: SETUP & BEHAVIORS
+     *****************************************************************/
+    function renderBehaviors() {
+      const grid = document.getElementById('behaviorsGrid');
+      grid.innerHTML = '';
+      BEHAVIORS_LIST.forEach((b, idx) => {
+        const div = document.createElement('button');
+        div.type = 'button';
+        div.className = 'behavior-btn text-left p-3.5 rounded border-2 border-gray-200 bg-white hover:border-juveBlack transition text-sm font-medium flex items-start gap-2.5';
+        div.dataset.behavior = b;
+        div.innerHTML = `<span class="w-4 h-4 mt-0.5 rounded-sm border-2 border-gray-400 flex-shrink-0 check-box"></span><span>${b}</span>`;
+        div.onclick = () => toggleBehavior(b, div);
+        grid.appendChild(div);
+      });
+      document.getElementById('inputAcademyName').addEventListener('input', validateSetup);
+    }
+
+    function toggleBehavior(behavior, el) {
+      const idx = state.behaviors.indexOf(behavior);
+      if (idx > -1) {
+        state.behaviors.splice(idx, 1);
+        el.classList.remove('border-juveBlack', 'bg-juveGray');
+        el.querySelector('.check-box').classList.remove('bg-juveGold', 'border-juveGold');
+      } else {
+        if (state.behaviors.length >= 3) return;
+        state.behaviors.push(behavior);
+        el.classList.add('border-juveBlack', 'bg-juveGray');
+        el.querySelector('.check-box').classList.add('bg-juveGold', 'border-juveGold');
+      }
+      const countEl = document.getElementById('behaviorCounter');
+      countEl.textContent = `${state.behaviors.length} / 3 Selected`;
+      countEl.className = state.behaviors.length === 3
+        ? 'text-xs font-bold px-2.5 py-0.5 rounded bg-juveGold text-juveBlack'
+        : 'text-xs font-bold px-2.5 py-0.5 rounded bg-gray-200 text-gray-700';
+      validateSetup();
+    }
+
+    function validateSetup() {
+      const name = document.getElementById('inputAcademyName').value.trim();
+      const btn = document.getElementById('btnStartSeason');
+      const ready = name.length >= 2 && state.behaviors.length === 3;
+      btn.disabled = !ready;
+      btn.classList.toggle('opacity-50', !ready);
+      btn.classList.toggle('cursor-not-allowed', !ready);
+    }
+
+    function startSeason() {
+      state.academyName = document.getElementById('inputAcademyName').value.trim();
+      state.scores = { ID_TEC: 50, CONT_MET: 50, BASE_MOT: 50, SOST_ECO: 50, TEN_AMB: 50 };
+      state.choices = {};
+      state.currentScenarioIdx = 0;
+      state.mirrorAnswers = {};
+      state.contradictions = [];
+      state.timerSeconds = 20 * 60;
+      startTimer();
+      renderScenario();
+      switchMode('scenario');
+    }
+
+    /*****************************************************************
+     * 6. SCREENS 2–11: SCENARIOS
+     *****************************************************************/
+    function renderScenario() {
+      const sc = SCENARIOS[state.currentScenarioIdx];
+      document.getElementById('scenarioProgressText').textContent = `Scenario ${state.currentScenarioIdx + 1} of 10`;
+      document.getElementById('scenarioMonthTag').textContent = sc.month;
+      document.getElementById('scenarioProgressBar').style.width = `${((state.currentScenarioIdx + 1) / 10) * 100}%`;
+      document.getElementById('leadRoleBadge').textContent = `Lead Role: ${sc.lead}`;
+      document.getElementById('targetCategoryBadge').textContent = sc.category;
+      document.getElementById('scenarioTitle').textContent = sc.title;
+      document.getElementById('scenarioDesc').textContent = sc.desc;
+
+      const isBankrupt = state.scores.SOST_ECO < 20;
+      document.getElementById('budgetWarningBadge').classList.toggle('hidden', !isBankrupt);
+
+      const container = document.getElementById('optionsContainer');
+      container.innerHTML = '';
+
+      sc.options.forEach(opt => {
+        const locked = isBankrupt && opt.reqBudget;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = locked;
+        btn.className = `w-full text-left p-4 sm:p-5 rounded border-2 border-gray-200 hover:border-juveBlack bg-white transition flex flex-col gap-2 ${locked ? 'locked-option' : 'hover:shadow-md'}`;
+        btn.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <span class="font-display font-bold text-lg w-7 h-7 flex items-center justify-center rounded-sm bg-juveBlack text-juveGold flex-shrink-0">${opt.code}</span>
+              <span class="text-sm sm:text-base font-medium text-juveBlack leading-snug">${opt.text}</span>
+            </div>
+          </div>
+          <div class="pl-10 flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-juveGray text-gray-600 border border-juveBorder">
+              ${opt.tag}
+            </span>
+            ${locked ? '<span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-red-100 text-juveRed">Locked: Budget &lt; 20</span>' : ''}
+          </div>
+        `;
+        btn.onclick = () => selectOption(sc, opt);
+        container.appendChild(btn);
+      });
+    }
+
+    function clamp(val) {
+      return Math.max(0, Math.min(100, val));
+    }
+
+    function selectOption(sc, opt) {
+      state.choices[sc.id] = opt.code;
+      Object.keys(opt.deltas).forEach(k => {
+        state.scores[k] = clamp(state.scores[k] + opt.deltas[k]);
+      });
+
+      if (state.currentScenarioIdx < SCENARIOS.length - 1) {
+        state.currentScenarioIdx++;
+        renderScenario();
+      } else {
+        switchMode('mirror');
+      }
+    }
+
+    /*****************************************************************
+     * 7. SCREEN 12: THE MIRROR
+     *****************************************************************/
+    function renderMirrorQuestions() {
+      const container = document.getElementById('mirrorQuestionsContainer');
+      container.innerHTML = '';
+      MIRROR_QUESTIONS.forEach(q => {
+        const div = document.createElement('div');
+        div.className = 'bg-black/40 border border-gray-700 p-4 rounded flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        div.innerHTML = `
+          <p class="text-sm sm:text-base font-medium text-white">${q.text}</p>
+          <div class="flex gap-2 flex-shrink-0">
+            <button type="button" onclick="answerMirror(${q.id}, true, this)" data-q="${q.id}" class="mirror-btn-${q.id} px-4 py-1.5 rounded text-xs font-bold uppercase tracking-wider border border-gray-500 text-gray-300 hover:border-juveGold transition">Yes</button>
+            <button type="button" onclick="answerMirror(${q.id}, false, this)" data-q="${q.id}" class="mirror-btn-${q.id} px-4 py-1.5 rounded text-xs font-bold uppercase tracking-wider border border-gray-500 text-gray-300 hover:border-juveGold transition">No</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function answerMirror(qId, ans, btn) {
+      state.mirrorAnswers[qId] = ans;
+      document.querySelectorAll(`.mirror-btn-${qId}`).forEach(b => {
+        b.classList.remove('bg-juveGold', 'text-juveBlack', 'border-juveGold');
+        b.classList.add('text-gray-300', 'border-gray-500');
+      });
+      btn.classList.remove('text-gray-300', 'border-gray-500');
+      btn.classList.add('bg-juveGold', 'text-juveBlack', 'border-juveGold');
+
+      const allAnswered = Object.keys(state.mirrorAnswers).length === MIRROR_QUESTIONS.length;
+      const submitBtn = document.getElementById('btnSubmitMirror');
+      submitBtn.disabled = !allAnswered;
+      submitBtn.classList.toggle('opacity-50', !allAnswered);
+      submitBtn.classList.toggle('cursor-not-allowed', !allAnswered);
+    }
+
+    /*****************************************************************
+     * 8. FINALIZE, ARCHETYPE & SUBMIT TO SUPABASE / LOCAL
+     *****************************************************************/
+    function computeArchetype(scores) {
+      const entries = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+      const highest = entries[0][0];
+      const lowest = entries[entries.length - 1][0];
+      const above60 = entries.filter(e => e[1] >= 60).length;
+
+      if (above60 >= 4) return 'The Complete Academy';
+      if (highest === 'ID_TEC' && lowest === 'TEN_AMB') return 'The Mud Purists';
+      if (highest === 'ID_TEC' && lowest === 'SOST_ECO') return 'The Visionary Spenders';
+      if (highest === 'SOST_ECO' && (lowest === 'ID_TEC' || lowest === 'CONT_MET')) return 'The Risk-Averse Managers';
+      if (highest === 'TEN_AMB' && (lowest === 'ID_TEC' || lowest === 'CONT_MET')) return 'The Facade Academy';
+      if (highest === 'CONT_MET') return 'The Method Architects';
+      if (highest === 'BASE_MOT') return 'The Spark Protectors';
+      return 'The Pragmatic Survivors';
+    }
+
+    async function finalizeSeason() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+
+      // Evaluate Mirror contradictions
+      state.contradictions = [];
+      const chosenKeys = Object.entries(state.choices).map(([id, code]) => `${id}${code}`);
+      MIRROR_QUESTIONS.forEach(q => {
+        if (state.mirrorAnswers[q.id] === true) {
+          const conflicts = q.conflictChoices.filter(c => chosenKeys.includes(c));
+          if (conflicts.length > 0) {
+            state.contradictions.push({ q: q.text, reason: q.reason, conflicts });
+            state.scores.ID_TEC = clamp(state.scores.ID_TEC - 5);
+          }
+        }
+      });
+
+      state.archetype = computeArchetype(state.scores);
+
+      // Render Verdict View
+      document.getElementById('verdictAcademyName').textContent = state.academyName;
+      document.getElementById('verdictBehaviors').textContent = 'Non-Negotiables: ' + state.behaviors.join(' · ');
+      document.getElementById('verdictArchetype').textContent = state.archetype;
+
+      document.getElementById('individualRadarContainer').innerHTML = buildRadarSVG([
+        { name: state.academyName, scores: state.scores, color: '#141414', fillOpacity: 0.2 }
+      ], 380);
+
+      const scorecard = document.getElementById('kpiScorecard');
+      scorecard.innerHTML = '';
+      AXES.forEach(axis => {
+        const val = state.scores[axis.key];
+        const pass = val >= 60;
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-3 bg-juveGray px-3.5 py-2.5 rounded border border-juveBorder';
+        row.innerHTML = `
+          <div>
+            <div class="text-xs font-bold uppercase text-juveBlack">${axis.label}</div>
+            <div class="text-[10px] text-gray-500">${axis.role}</div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-20 sm:w-28 bg-gray-300 h-2 rounded-full overflow-hidden">
+              <div class="${pass ? 'bg-juveGreen' : 'bg-juveRed'} h-full" style="width:${val}%"></div>
+            </div>
+            <span class="font-display font-bold text-xl w-8 text-right ${pass ? 'text-juveGreen' : 'text-juveRed'}">${val}</span>
+          </div>
+        `;
+        scorecard.appendChild(row);
+      });
+
+      const mirrorBox = document.getElementById('mirrorFeedbackBox');
+      if (state.contradictions.length === 0) {
+        mirrorBox.className = 'p-4 rounded border border-green-300 bg-green-50 text-green-900';
+        mirrorBox.innerHTML = `<div class="font-display uppercase font-bold text-base mb-1">✓ Coherent in The Mirror</div><p class="text-xs">No contradictions detected between your self-assessment and your seasonal decisions.</p>`;
+      } else {
+        const totalPen = state.contradictions.length * 5;
+        mirrorBox.className = 'p-4 rounded border border-red-300 bg-red-50 text-red-900';
+        mirrorBox.innerHTML = `
+          <div class="font-display uppercase font-bold text-base mb-1">⚠ Mirror Contradictions Flagged (-${totalPen} Tech Identity)</div>
+          <ul class="text-xs list-disc pl-4 space-y-1">
+            ${state.contradictions.map(c => `<li><strong>${c.q.split('—')[0].trim()}:</strong> ${c.reason}</li>`).join('')}
+          </ul>
+        `;
+      }
+
+      // Build Payload & Save
+      const payload = {
+        room_code: ROOM_CODE,
+        academy_name: state.academyName,
+        behaviors: state.behaviors,
+        scores: state.scores,
+        choices: state.choices,
+        archetype: state.archetype,
+        contradictions_count: state.contradictions.length,
+        created_at: new Date().toISOString()
+      };
+
+      await saveSubmission(payload);
+      switchMode('verdict');
+    }
+
+    async function saveSubmission(payload) {
+      // Save locally too
+      const localList = JSON.parse(localStorage.getItem('im_submissions') || '[]');
+      localList.push(payload);
+      localStorage.setItem('im_submissions', JSON.stringify(localList));
+
+      if (isCloudConnected && supabaseClient) {
+        const { error } = await supabaseClient.from(TABLE_NAME).insert([payload]);
+        if (error) {
+          console.error('Supabase insert error:', error);
+        }
+      }
+    }
+
+    async function loadSubmissions() {
+      if (isCloudConnected && supabaseClient) {
+        const { data, error } = await supabaseClient
+          .from(TABLE_NAME)
+          .select('*')
+          .eq('room_code', ROOM_CODE)
+          .order('created_at', { ascending: true });
+        if (!error && data) return data;
+      }
+      return JSON.parse(localStorage.getItem('im_submissions') || '[]');
+    }
+
+    function resetTableOnly() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.behaviors = [];
+      document.getElementById('inputAcademyName').value = '';
+      document.querySelectorAll('.behavior-btn').forEach(el => {
+        el.classList.remove('border-juveBlack', 'bg-juveGray');
+        el.querySelector('.check-box').classList.remove('bg-juveGold', 'border-juveGold');
+      });
+      document.getElementById('behaviorCounter').textContent = '0 / 3 Selected';
+      validateSetup();
+      switchMode('setup');
+    }
+
+    /*****************************************************************
+     * 9. SVG RADAR CHART GENERATOR (0–100, THRESHOLD AT 60)
+     *****************************************************************/
+    function buildRadarSVG(seriesList, size = 340) {
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size * 0.34;
+      const n = AXES.length;
+
+      const angleOf = i => (Math.PI * 2 * i) / n - Math.PI / 2;
+      const pointOf = (i, value) => {
+        const r = (value / 100) * radius;
+        const a = angleOf(i);
+        return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+      };
+
+      const polygonPoints = valArr => valArr.map((v, i) => pointOf(i, v).join(',')).join(' ');
+
+      // Grid rings (20, 40, 60, 80, 100)
+      let gridSvg = '';
+      [20, 40, 60, 80, 100].forEach(level => {
+        const pts = polygonPoints(Array(n).fill(level));
+        if (level === 60) {
+          gridSvg += `<polygon points="${pts}" fill="none" stroke="#C5A55A" stroke-width="2" stroke-dasharray="5,4" />`;
+        } else {
+          gridSvg += `<polygon points="${pts}" fill="none" stroke="#E2E2E2" stroke-width="1" />`;
+        }
+      });
+
+      // Axis lines & labels
+      let axesSvg = '';
+      AXES.forEach((ax, i) => {
+        const [ex, ey] = pointOf(i, 100);
+        const [lx, ly] = pointOf(i, 122);
+        axesSvg += `<line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" stroke="#E2E2E2" stroke-width="1" />`;
+        axesSvg += `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" font-family="Barlow Condensed, sans-serif" font-weight="700" font-size="${size < 260 ? 11 : 13}" fill="#141414">${ax.short.toUpperCase()}</text>`;
+      });
+
+      // Series polygons
+      let dataSvg = '';
+      seriesList.forEach(s => {
+        const vals = AXES.map(a => s.scores[a.key] ?? 50);
+        const pts = polygonPoints(vals);
+        dataSvg += `<polygon points="${pts}" fill="${s.color}" fill-opacity="${s.fillOpacity ?? 0.12}" stroke="${s.color}" stroke-width="2.5" />`;
+        vals.forEach((v, i) => {
+          const [px, py] = pointOf(i, v);
+          dataSvg += `<circle cx="${px}" cy="${py}" r="3.5" fill="${s.color}" />`;
+        });
+      });
+
+      return `<svg viewBox="0 0 ${size} ${size}" class="w-full h-auto">${gridSvg}${axesSvg}${dataSvg}</svg>`;
+    }
+
+    /*****************************************************************
+     * 10. ADMIN / PROJECTOR CONTROL ROOM
+     *****************************************************************/
+    async function refreshAdminData() {
+      const list = await loadSubmissions();
+      document.getElementById('submittedCount').textContent = list.length;
+
+      // Render cards
+      const grid = document.getElementById('adminTablesGrid');
+      grid.innerHTML = '';
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded border border-dashed border-gray-300 text-center text-sm text-gray-500">No tables submitted yet. Display the QR Code or click <strong>"Demo: Simulate 4 Tables"</strong> to preview the comparative dashboard.</div>`;
+      } else {
+        list.slice(-5).forEach((t, idx) => {
+          const color = TABLE_COLORS[idx % TABLE_COLORS.length];
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded p-3.5 card-shadow border-t-4';
+          card.style.borderTopColor = color;
+          card.innerHTML = `
+            <div class="text-xs font-bold uppercase tracking-wider truncate" style="color:${color}">${t.academy_name}</div>
+            <div class="font-display text-lg font-bold uppercase text-juveBlack leading-tight mb-2">${t.archetype}</div>
+            ${buildRadarSVG([{ name: t.academy_name, scores: t.scores, color, fillOpacity: 0.18 }], 210)}
+            <div class="text-[10px] text-gray-500 text-center mt-1">
+              Mirror flags: <strong class="${t.contradictions_count > 0 ? 'text-juveRed' : 'text-juveGreen'}">${t.contradictions_count}</strong>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+
+      // Render Overlaid Radar
+      const overlaid = document.getElementById('overlaidRadarContainer');
+      const legend = document.getElementById('overlaidLegend');
+      if (list.length > 0) {
+        const series = list.slice(-5).map((t, i) => ({
+          name: t.academy_name,
+          scores: t.scores,
+          color: TABLE_COLORS[i % TABLE_COLORS.length],
+          fillOpacity: 0.08
+        }));
+        overlaid.innerHTML = buildRadarSVG(series, 380);
+        legend.innerHTML = series.map(s => `<span class="inline-flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-sm inline-block" style="background:${s.color}"></span>${s.name}</span>`).join('');
+      } else {
+        overlaid.innerHTML = `<div class="py-16 text-sm text-gray-400 italic">Waiting for submissions...</div>`;
+        legend.innerHTML = '';
+      }
+
+      // Compute 3 Most Divisive Crossroads
+      const divBox = document.getElementById('divisiveContainer');
+      if (list.length < 2) {
+        divBox.innerHTML = `<p class="text-sm text-gray-400 italic">Waiting for at least 2 tables to submit results...</p>`;
+        return;
+      }
+
+      const splits = SCENARIOS.map(sc => {
+        const counts = { A: 0, B: 0, C: 0 };
+        list.forEach(t => {
+          const ch = t.choices && t.choices[sc.id];
+          if (ch && counts[ch] !== undefined) counts[ch]++;
+        });
+        const maxC = Math.max(counts.A, counts.B, counts.C);
+        const total = counts.A + counts.B + counts.C || 1;
+        const diversity = 1 - maxC / total; // higher = more split
+        return { sc, counts, diversity, total };
+      }).sort((a, b) => b.diversity - a.diversity).slice(0, 3);
+
+      divBox.innerHTML = splits.map(item => `
+        <div class="p-3.5 bg-juveGray rounded border border-juveBorder">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs font-bold uppercase text-juveGold">${item.sc.month}</span>
+            <span class="text-[10px] font-bold uppercase text-gray-500">Lead: ${item.sc.lead}</span>
+          </div>
+          <div class="font-display text-lg font-bold uppercase text-juveBlack mb-2">${item.sc.title}</div>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs font-bold">
+            <div class="bg-white py-1.5 rounded border border-gray-200">Opt A: <span class="text-juveBlack">${item.counts.A}</span></div>
+            <div class="bg-white py-1.5 rounded border border-gray-200">Opt B: <span class="text-juveBlack">${item.counts.B}</span></div>
+            <div class="bg-white py-1.5 rounded border border-gray-200">Opt C: <span class="text-juveBlack">${item.counts.C}</span></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function simulateDemoTables() {
+      const demos = [
+        { name: 'Table 2 — North Alps', choices: {1:'A',2:'A',3:'A',4:'A',5:'A',6:'A',7:'A',8:'A',9:'A',10:'A'}, contr: 0 },
+        { name: 'Table 3 — Metro East', choices: {1:'B',2:'B',3:'C',4:'B',5:'B',6:'B',7:'B',8:'B',9:'B',10:'C'}, contr: 3 },
+        { name: 'Table 4 — Coastal Hub', choices: {1:'C',2:'C',3:'B',4:'A',5:'C',6:'A',7:'A',8:'A',9:'A',10:'A'}, contr: 1 },
+        { name: 'Table 5 — Valley United', choices: {1:'A',2:'A',3:'A',4:'A',5:'B',6:'A',7:'B',8:'C',9:'C',10:'B'}, contr: 2 }
+      ];
+
+      for (const d of demos) {
+        const sc = { ID_TEC: 50, CONT_MET: 50, BASE_MOT: 50, SOST_ECO: 50, TEN_AMB: 50 };
+        SCENARIOS.forEach(s => {
+          const opt = s.options.find(o => o.code === d.choices[s.id]);
+          if (opt) Object.keys(opt.deltas).forEach(k => sc[k] = clamp(sc[k] + opt.deltas[k]));
+        });
+        sc.ID_TEC = clamp(sc.ID_TEC - d.contr * 5);
+        const payload = {
+          room_code: ROOM_CODE,
+          academy_name: d.name,
+          behaviors: BEHAVIORS_LIST.slice(0, 3),
+          scores: sc,
+          choices: d.choices,
+          archetype: computeArchetype(sc),
+          contradictions_count: d.contr,
+          created_at: new Date().toISOString()
+        };
+        await saveSubmission(payload);
+      }
+      refreshAdminData();
+    }
+
+    async function clearAllSubmissions() {
+      if (!confirm('Clear all submitted tables from this session?')) return;
+      localStorage.removeItem('im_submissions');
+      if (isCloudConnected && supabaseClient) {
+        await supabaseClient.from(TABLE_NAME).delete().eq('room_code', ROOM_CODE);
+      }
+      refreshAdminData();
+    }
+
+    /*****************************************************************
+     * 11. QR CODE MODAL
+     *****************************************************************/
+    let qrInstance = null;
+    function openQrModal() {
+      const url = window.location.href.split('?')[0];
+      document.getElementById('qrUrlText').textContent = url;
+      const container = document.getElementById('qrcodeContainer');
+      container.innerHTML = '';
+      qrInstance = new QRCode(container, {
+        text: url,
+        width: 220,
+        height: 220,
+        colorDark: '#0B0B0B',
+        colorLight: '#FFFFFF',
+        correctLevel: QRCode.CorrectLevel.H
+      });
+      document.getElementById('qrModal').classList.remove('hidden');
+    }
+
+    function closeQrModal() {
+      document.getElementById('qrModal').classList.add('hidden');
+    }
+
+    function downloadQrCode() {
+      const img = document.querySelector('#qrcodeContainer img');
+      const canvas = document.querySelector('#qrcodeContainer canvas');
+      const src = img ? img.src : (canvas ? canvas.toDataURL('image/png') : null);
+      if (!src) return;
+      const a = document.createElement('a');
+      a.href = src;
+      a.download = 'identity-manager-qr.png';
+      a.click();
+    }
+  </script>
+</body>
+</html>
