@@ -268,6 +268,22 @@
         <div class="w-full bg-gray-300 h-1.5 rounded-full overflow-hidden">
           <div id="scenarioProgressBar" class="bg-juveGold h-full transition-all duration-300" style="width: 10%"></div>
         </div>
+
+        <!-- Live Budget Indicator -->
+        <div class="mt-3 bg-white border border-juveBorder rounded px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 card-shadow">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-juveGold inline-block" id="budgetStatusDot"></span>
+            <span class="text-xs font-bold uppercase tracking-wider text-juveBlack">Available Budget</span>
+            <span class="text-[11px] text-gray-500 hidden sm:inline">(Expensive options lock below 20)</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-32 sm:w-44 bg-gray-200 h-2.5 rounded-full overflow-hidden relative">
+              <div id="budgetBarFill" class="bg-juveGold h-full transition-all duration-300" style="width: 50%"></div>
+              <div class="absolute top-0 bottom-0 border-l-2 border-juveRed" style="left: 20%" title="Lock threshold: 20"></div>
+            </div>
+            <span id="budgetValueDisplay" class="font-display font-bold text-xl text-juveBlack leading-none w-16 text-right">50 / 100</span>
+          </div>
+        </div>
       </div>
 
       <div class="bg-white border-t-4 border-juveBlack card-shadow p-6 sm:p-8">
@@ -289,7 +305,7 @@
         </p>
 
         <p class="text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-3">
-          Lead Role opens the floor (~70 sec) · Select an option, then confirm below (exact point deltas remain hidden until Season Verdict)
+          Lead Role opens the floor (~70 sec) · Select an option, then confirm below (Budget cost is shown; other KPI point deltas remain hidden until Season Verdict)
         </p>
 
         <!-- Options A, B, C -->
@@ -823,8 +839,30 @@
       document.getElementById('scenarioTitle').textContent = sc.title;
       document.getElementById('scenarioDesc').textContent = sc.desc;
 
-      const isBankrupt = state.scores.SOST_ECO < 20;
+      const budgetVal = state.scores.SOST_ECO;
+      const isBankrupt = budgetVal < 20;
       document.getElementById('budgetWarningBadge').classList.toggle('hidden', !isBankrupt);
+
+      const budgetFill = document.getElementById('budgetBarFill');
+      const budgetText = document.getElementById('budgetValueDisplay');
+      const budgetDot = document.getElementById('budgetStatusDot');
+      if (budgetFill && budgetText && budgetDot) {
+        budgetFill.style.width = `${budgetVal}%`;
+        budgetText.textContent = `${budgetVal} / 100`;
+        if (isBankrupt) {
+          budgetFill.className = 'bg-juveRed h-full transition-all duration-300';
+          budgetText.className = 'font-display font-bold text-xl text-juveRed leading-none w-16 text-right';
+          budgetDot.className = 'w-2.5 h-2.5 rounded-full bg-juveRed inline-block';
+        } else if (budgetVal < 35) {
+          budgetFill.className = 'bg-amber-500 h-full transition-all duration-300';
+          budgetText.className = 'font-display font-bold text-xl text-amber-600 leading-none w-16 text-right';
+          budgetDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 inline-block';
+        } else {
+          budgetFill.className = 'bg-juveGold h-full transition-all duration-300';
+          budgetText.className = 'font-display font-bold text-xl text-juveBlack leading-none w-16 text-right';
+          budgetDot.className = 'w-2.5 h-2.5 rounded-full bg-juveGold inline-block';
+        }
+      }
 
       const container = document.getElementById('optionsContainer');
       container.innerHTML = '';
@@ -846,6 +884,7 @@
             <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-juveGray text-gray-600 border border-juveBorder">
               ${opt.tag}
             </span>
+            ${opt.reqBudget && opt.deltas && opt.deltas.SOST_ECO < 0 ? `<span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">Cost: ${opt.deltas.SOST_ECO} Budget</span>` : ''}
             ${locked ? '<span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-red-100 text-juveRed">Locked: Budget &lt; 20</span>' : ''}
           </div>
         `;
