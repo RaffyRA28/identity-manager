@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -339,7 +340,7 @@
 
     <!-- VIEW 4: INDIVIDUAL VERDICT & RADAR -->
     <section id="view-verdict" class="hidden fade-in max-w-5xl mx-auto">
-      <div class="bg-white border-t-4 border-juveBlack card-shadow p-6 sm:p-8">
+      <div id="verdictReportCard" class="bg-white border-t-4 border-juveBlack card-shadow p-6 sm:p-8">
         <!-- Top Header -->
         <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-juveBorder pb-5 mb-6 gap-4">
           <div>
@@ -379,9 +380,9 @@
 
             <!-- Actions -->
             <div class="pt-2 flex flex-wrap gap-3 no-print">
-              <button onclick="downloadMyReport()" class="flex-1 btn-gold font-display uppercase font-bold text-base tracking-wider py-3 px-4 rounded inline-flex items-center justify-center gap-1.5">
+              <button id="btnDownloadReport" onclick="downloadMyReport()" class="flex-1 btn-gold font-display uppercase font-bold text-base tracking-wider py-3 px-4 rounded inline-flex items-center justify-center gap-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path></svg>
-                Download My Report
+                Download / Share My Report
               </button>
               <button onclick="switchMode('admin')" class="btn-primary font-display uppercase font-bold text-sm tracking-wider py-3 px-4 rounded">
                 Room Dashboard →
@@ -1019,8 +1020,68 @@
       switchMode('verdict');
     }
 
-    function downloadMyReport() {
-      window.print();
+    async function downloadMyReport() {
+      const btn = document.getElementById('btnDownloadReport');
+      const card = document.getElementById('verdictReportCard');
+      if (!card) return;
+
+      const originalHTML = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = 'Preparing image...';
+
+      const noPrintEls = card.querySelectorAll('.no-print');
+      noPrintEls.forEach(el => el.style.visibility = 'hidden');
+
+      const safeName = (state.academyName || 'academy').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'academy';
+      const filename = `identity-manager-report-${safeName}.png`;
+
+      try {
+        if (typeof html2canvas === 'undefined') {
+          throw new Error('html2canvas unavailable');
+        }
+        const canvas = await html2canvas(card, {
+          scale: 2,
+          backgroundColor: '#FFFFFF',
+          useCORS: true,
+          logging: false
+        });
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('Blob conversion failed');
+
+        const file = new File([blob], filename, { type: 'image/png' });
+
+        // On mobile (iOS/Android), open native share sheet (WhatsApp, Mail, Save Image, etc.)
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              title: `Identity Manager — ${state.academyName}`,
+              text: `Season Verdict: ${state.archetype}`,
+              files: [file]
+            });
+            return;
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') return;
+          }
+        }
+
+        // Desktop / fallback: direct PNG file download
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (err) {
+        console.error('Report export error:', err);
+        window.print();
+      } finally {
+        noPrintEls.forEach(el => el.style.visibility = '');
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+      }
     }
 
     async function saveSubmission(payload) {
