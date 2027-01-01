@@ -384,10 +384,10 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path></svg>
                 Download / Share My Report
               </button>
-              <button onclick="switchMode('admin')" class="btn-primary font-display uppercase font-bold text-sm tracking-wider py-3 px-4 rounded">
+              <button id="btnVerdictDashboard" onclick="switchMode('admin')" class="btn-primary font-display uppercase font-bold text-sm tracking-wider py-3 px-4 rounded">
                 Room Dashboard →
               </button>
-              <button onclick="resetTableOnly()" class="border border-gray-300 text-gray-700 hover:border-juveBlack hover:text-juveBlack font-display uppercase font-bold text-sm tracking-wider py-3 px-4 rounded transition">
+              <button id="btnPlayAgain" onclick="resetTableOnly()" class="border border-gray-300 text-gray-700 hover:border-juveBlack hover:text-juveBlack font-display uppercase font-bold text-sm tracking-wider py-3 px-4 rounded transition">
                 Play Again
               </button>
             </div>
@@ -443,7 +443,7 @@
       <div>
         <div class="flex items-center justify-between mb-3">
           <h3 class="font-display text-xl font-bold uppercase text-juveBlack">Submitted Results (<span id="submittedCount">0</span>)</h3>
-          <span class="text-xs text-gray-500">All radars displayed automatically (scales to 20–30+ coaches)</span>
+          <span class="text-xs text-gray-500">Click any card to open the full Season Verdict & report</span>
         </div>
         <div id="adminTablesGrid" class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           <!-- Populated by JS -->
@@ -488,6 +488,7 @@
     const SUPABASE_ANON_KEY = 'sb_publishable_9l-NLAdahxnWwu3_D5Hpbg_kOrSGoNr';
     const ROOM_CODE = 'J-HOTEL-2027';
     const TABLE_NAME = 'identity_manager_sessions';
+    const ADMIN_PIN = '2810';
 
     let supabaseClient = null;
     let isCloudConnected = false;
@@ -686,6 +687,9 @@
     };
 
     let pendingOption = null;
+    let currentReportName = '';
+    let currentReportArchetype = '';
+    let latestSubmissions = [];
 
     /*****************************************************************
      * 4. INITIALIZATION & NAVIGATION
@@ -1012,18 +1016,44 @@
 
       state.archetype = computeArchetype(state.scores);
 
-      document.getElementById('verdictAcademyName').textContent = state.academyName;
-      document.getElementById('verdictBehaviors').textContent = 'Non-Negotiables: ' + state.behaviors.join(' · ');
-      document.getElementById('verdictArchetype').textContent = state.archetype;
+      const payload = {
+        room_code: ROOM_CODE,
+        academy_name: state.academyName,
+        behaviors: state.behaviors,
+        scores: state.scores,
+        choices: state.choices,
+        archetype: state.archetype,
+        contradictions_count: state.contradictions.length,
+        created_at: new Date().toISOString()
+      };
+
+      renderVerdictView(payload, state.contradictions, false);
+      await saveSubmission(payload);
+      switchMode('verdict');
+    }
+
+    function renderVerdictView(entry, contradictions = [], fromAdmin = false) {
+      const scores = entry.scores || { ID_TEC: 50, CONT_MET: 50, BASE_MOT: 50, SOST_ECO: 50, TEN_AMB: 50 };
+      const behaviors = Array.isArray(entry.behaviors) ? entry.behaviors : [];
+      const archetype = entry.archetype || computeArchetype(scores);
+      const academyName = entry.academy_name || 'Academy';
+      const contrCount = typeof entry.contradictions_count === 'number' ? entry.contradictions_count : contradictions.length;
+
+      currentReportName = academyName;
+      currentReportArchetype = archetype;
+
+      document.getElementById('verdictAcademyName').textContent = academyName;
+      document.getElementById('verdictBehaviors').textContent = behaviors.length > 0 ? ('Non-Negotiables: ' + behaviors.join(' · ')) : 'Non-Negotiables: Not recorded';
+      document.getElementById('verdictArchetype').textContent = archetype;
 
       document.getElementById('individualRadarContainer').innerHTML = buildRadarSVG([
-        { name: state.academyName, scores: state.scores, color: '#141414', fillOpacity: 0.2 }
+        { name: academyName, scores: scores, color: '#141414', fillOpacity: 0.2 }
       ], 380);
 
       const scorecard = document.getElementById('kpiScorecard');
       scorecard.innerHTML = '';
       AXES.forEach(axis => {
-        const val = state.scores[axis.key];
+        const val = scores[axis.key] ?? 50;
         const pass = val >= 60;
         const row = document.createElement('div');
         row.className = 'flex items-center justify-between gap-3 bg-juveGray px-3.5 py-2.5 rounded border border-juveBorder';
@@ -1043,28 +1073,37 @@
       });
 
       const mirrorBox = document.getElementById('mirrorFeedbackBox');
-      if (state.contradictions.length === 0) {
+      if (contrCount === 0) {
         mirrorBox.className = 'p-4 rounded border border-green-300 bg-green-50 text-green-900';
-        mirrorBox.innerHTML = `<div class="font-display uppercase font-bold text-base mb-1">✓ Coherent in The Mirror</div><p class="text-xs">No contradictions detected between your self-assessment and your seasonal decisions.</p>`;
+        mirrorBox.innerHTML = `<div class="font-display uppercase font-bold text-base mb-1">✓ Coherent in The Mirror</div><p class="text-xs">No contradictions detected between self-assessment and seasonal decisions.</p>`;
       } else {
-        const totalPen = state.contradictions.length * 5;
+        const totalPen = contrCount * 5;
         mirrorBox.className = 'p-4 rounded border border-red-300 bg-red-50 text-red-900';
-        mirrorBox.innerHTML = `
-          <div class="font-display uppercase font-bold text-base mb-1">⚠ Mirror Contradictions Flagged (-${totalPen} Tech Identity)</div>
-          <ul class="text-xs list-disc pl-4 space-y-1">
-            ${state.contradictions.map(c => `<li><strong>${c.q.split('—')[0].trim()}:</strong> ${c.reason}</li>`).join('')}
-          </ul>
-        `;
+        if (contradictions && contradictions.length > 0) {
+          mirrorBox.innerHTML = `
+            <div class="font-display uppercase font-bold text-base mb-1">⚠ Mirror Contradictions Flagged (-${totalPen} Tech Identity)</div>
+            <ul class="text-xs list-disc pl-4 space-y-1">
+              ${contradictions.map(c => `<li><strong>${c.q.split('—')[0].trim()}:</strong> ${c.reason}</li>`).join('')}
+            </ul>
+          `;
+        } else {
+          mirrorBox.innerHTML = `
+            <div class="font-display uppercase font-bold text-base mb-1">⚠ Mirror Contradictions Flagged (-${totalPen} Tech Identity)</div>
+            <p class="text-xs"><strong>${contrCount}</strong> contradiction${contrCount > 1 ? 's' : ''} detected between this participant's self-assessment and seasonal decisions.</p>
+          `;
+        }
       }
 
-      const narrative = generateProfileNarrative(state.scores, state.archetype, state.contradictions);
+      // Build dummy array of length contrCount if only count is available from DB
+      const contrForNarrative = contradictions.length > 0 ? contradictions : Array.from({ length: contrCount }, () => ({}));
+      const narrative = generateProfileNarrative(scores, archetype, contrForNarrative);
       const narrativeBox = document.getElementById('profileNarrativeBox');
       if (narrativeBox) {
         narrativeBox.innerHTML = `
           <div class="bg-juveGray border-l-4 border-juveGold rounded p-4 sm:p-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
               <span class="text-[11px] font-bold uppercase tracking-widest text-juveGold">Season Profile · What You Built</span>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">${state.archetype}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500">${archetype}</span>
             </div>
             <p class="text-sm text-juveBlack font-medium leading-relaxed mb-4">${narrative.summary}</p>
             <div class="grid sm:grid-cols-3 gap-3 text-xs">
@@ -1085,18 +1124,21 @@
         `;
       }
 
-      const payload = {
-        room_code: ROOM_CODE,
-        academy_name: state.academyName,
-        behaviors: state.behaviors,
-        scores: state.scores,
-        choices: state.choices,
-        archetype: state.archetype,
-        contradictions_count: state.contradictions.length,
-        created_at: new Date().toISOString()
-      };
+      const btnDash = document.getElementById('btnVerdictDashboard');
+      const btnPlayAgain = document.getElementById('btnPlayAgain');
+      if (fromAdmin) {
+        btnDash.textContent = '← Back to Dashboard';
+        btnPlayAgain.classList.add('hidden');
+      } else {
+        btnDash.textContent = 'Room Dashboard →';
+        btnPlayAgain.classList.remove('hidden');
+      }
+    }
 
-      await saveSubmission(payload);
+    function openParticipantVerdict(idx) {
+      const entry = latestSubmissions[idx];
+      if (!entry) return;
+      renderVerdictView(entry, [], true);
       switchMode('verdict');
     }
 
@@ -1112,7 +1154,7 @@
       const noPrintEls = card.querySelectorAll('.no-print');
       noPrintEls.forEach(el => el.style.visibility = 'hidden');
 
-      const safeName = (state.academyName || 'academy').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'academy';
+      const safeName = (currentReportName || state.academyName || 'academy').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'academy';
       const filename = `identity-manager-report-${safeName}.png`;
 
       try {
@@ -1135,8 +1177,8 @@
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
             await navigator.share({
-              title: `Identity Manager — ${state.academyName}`,
-              text: `Season Verdict: ${state.archetype}`,
+              title: `Identity Manager — ${currentReportName || state.academyName}`,
+              text: `Season Verdict: ${currentReportArchetype || state.archetype}`,
               files: [file]
             });
             return;
@@ -1267,6 +1309,7 @@
      *****************************************************************/
     async function refreshAdminData() {
       const list = await loadSubmissions();
+      latestSubmissions = list;
       document.getElementById('submittedCount').textContent = list.length;
 
       // Render ALL submitted radars (no .slice(-5) limit)
@@ -1277,11 +1320,17 @@
       } else {
         list.forEach((t, idx) => {
           const color = TABLE_COLORS[idx % TABLE_COLORS.length];
-          const card = document.createElement('div');
-          card.className = 'bg-white rounded p-3.5 card-shadow border-t-4';
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.onclick = () => openParticipantVerdict(idx);
+          card.title = `Click to view full report for ${t.academy_name}`;
+          card.className = 'text-left bg-white rounded p-3.5 card-shadow border-t-4 hover:shadow-xl hover:-translate-y-0.5 transition cursor-pointer w-full';
           card.style.borderTopColor = color;
           card.innerHTML = `
-            <div class="text-xs font-bold uppercase tracking-wider truncate" style="color:${color}">${t.academy_name}</div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-bold uppercase tracking-wider truncate" style="color:${color}">${t.academy_name}</div>
+              <span class="text-[10px] font-bold uppercase text-gray-400 flex-shrink-0">Open →</span>
+            </div>
             <div class="font-display text-lg font-bold uppercase text-juveBlack leading-tight mb-2">${t.archetype}</div>
             ${buildRadarSVG([{ name: t.academy_name, scores: t.scores, color, fillOpacity: 0.18 }], 210)}
             <div class="text-[10px] text-gray-500 text-center mt-1">
@@ -1328,6 +1377,12 @@
     }
 
     async function simulateDemoTables() {
+      const enteredPin = prompt('Enter Admin PIN to add demo tables:');
+      if (enteredPin === null) return;
+      if (enteredPin.trim() !== ADMIN_PIN) {
+        alert('Incorrect PIN. Action cancelled.');
+        return;
+      }
       const demos = [
         { name: 'Table 2 — North Alps', choices: {1:'A',2:'A',3:'A',4:'A',5:'A',6:'A',7:'A',8:'A',9:'A',10:'A'}, contr: 0 },
         { name: 'Table 3 — Metro East', choices: {1:'B',2:'B',3:'C',4:'B',5:'B',6:'B',7:'B',8:'B',9:'B',10:'C'}, contr: 3 },
@@ -1358,7 +1413,13 @@
     }
 
     async function clearAllSubmissions() {
-      if (!confirm('Clear all submitted results from this session?')) return;
+      const enteredPin = prompt('Enter Admin PIN to clear all session results:');
+      if (enteredPin === null) return;
+      if (enteredPin.trim() !== ADMIN_PIN) {
+        alert('Incorrect PIN. No data was deleted.');
+        return;
+      }
+      if (!confirm('PIN accepted. Clear all submitted results from this session?')) return;
       localStorage.removeItem('im_submissions');
       if (isCloudConnected && supabaseClient) {
         await supabaseClient.from(TABLE_NAME).delete().eq('room_code', ROOM_CODE);
