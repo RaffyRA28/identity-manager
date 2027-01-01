@@ -84,6 +84,11 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f1f1; }
     ::-webkit-scrollbar-thumb { background: #c5a55a; border-radius: 3px; }
+    @media print {
+      header, footer, .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      #view-verdict { display: block !important; box-shadow: none !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -129,22 +134,22 @@
           What Survives<br/><span class="text-juveGold">Under Pressure?</span>
         </h2>
         <p class="text-gray-600 text-sm sm:text-base max-w-xl mx-auto">
-          Welcome to <strong>Identity Manager</strong>. Five roles at one table. Ten chronological crossroads. One season to prove what your Academy stands for without hiding behind the logo.
+          Welcome to <strong>Identity Manager</strong>. Five roles at one table or solo. Ten chronological crossroads. One season to prove what your Academy stands for without hiding behind the logo.
         </p>
       </div>
 
       <div class="grid sm:grid-cols-2 gap-5">
-        <!-- Join as Table -->
+        <!-- Join as Table / Solo -->
         <div class="bg-white border-t-4 border-juveBlack p-6 sm:p-8 card-shadow flex flex-col justify-between">
           <div>
-            <div class="text-xs font-bold uppercase tracking-widest text-juveGold mb-1">5 Coaches · 1 Shared Device</div>
-            <h3 class="font-display text-3xl font-bold uppercase mb-3">Play as a Table</h3>
+            <div class="text-xs font-bold uppercase tracking-widest text-juveGold mb-1">Table or Individual Coach</div>
+            <h3 class="font-display text-3xl font-bold uppercase mb-3">Play the Season</h3>
             <p class="text-sm text-gray-600 mb-6">
-              Assign the 5 roles around your table, pick your 3 non-negotiable visible behaviors, and navigate the season from September to May.
+              Assign the 5 roles (around a table or virtually on your own), pick your 3 non-negotiable visible behaviors, and navigate the season from September to May.
             </p>
           </div>
           <button onclick="switchMode('setup')" class="w-full btn-primary font-display uppercase font-bold text-lg tracking-wider py-3.5 rounded">
-            Start Table Setup →
+            Start Setup →
           </button>
         </div>
 
@@ -154,7 +159,7 @@
             <div class="text-xs font-bold uppercase tracking-widest text-juveGold mb-1">Host Control Room</div>
             <h3 class="font-display text-3xl font-bold uppercase mb-3">Projector View</h3>
             <p class="text-sm text-gray-300 mb-6">
-              Display the QR Code for coaches to join, monitor all 5 tables silently in real time, and launch the Final Comparative Radar Dashboard.
+              Display the QR Code for coaches to join, view all submitted radars in real time (no 5-table limit), and inspect the 3 Most Divisive Crossroads.
             </p>
           </div>
           <button onclick="switchMode('admin')" class="w-full btn-gold font-display uppercase font-bold text-lg tracking-wider py-3.5 rounded">
@@ -186,9 +191,9 @@
         <!-- Academy Name -->
         <div class="mb-8">
           <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
-            1. Enter Your Academy / Table Name
+            1. Enter Your Name or Academy / Table Name
           </label>
-          <input id="inputAcademyName" type="text" maxlength="40" placeholder="e.g., Table 1 — Turin North Academy"
+          <input id="inputAcademyName" type="text" maxlength="40" placeholder="e.g., Coach Mario Rossi / Table 1"
             class="w-full border-2 border-gray-300 focus:border-juveBlack rounded px-4 py-3 text-base font-semibold outline-none transition" />
         </div>
 
@@ -211,7 +216,7 @@
         <div class="bg-juveGray border border-juveBorder rounded p-4 mb-8">
           <h4 class="font-display text-lg font-bold uppercase mb-3 flex items-center gap-2">
             <span class="w-2 h-2 bg-juveGold inline-block"></span>
-            Assign These 5 Roles Around Your Table
+            The 5 Roles (Assign at Table or Play All Solo)
           </h4>
           <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
             <div class="bg-white p-2.5 border-l-2 border-juveBlack rounded-sm">
@@ -373,11 +378,15 @@
             </div>
 
             <!-- Actions -->
-            <div class="pt-2 flex flex-wrap gap-3">
-              <button onclick="switchMode('admin')" class="flex-1 btn-gold font-display uppercase font-bold text-base tracking-wider py-3 px-4 rounded">
-                Go to Room Projection →
+            <div class="pt-2 flex flex-wrap gap-3 no-print">
+              <button onclick="downloadMyReport()" class="flex-1 btn-gold font-display uppercase font-bold text-base tracking-wider py-3 px-4 rounded inline-flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"></path></svg>
+                Download My Report
               </button>
-              <button onclick="resetTableOnly()" class="btn-primary font-display uppercase font-bold text-sm tracking-wider py-3 px-4 rounded">
+              <button onclick="switchMode('admin')" class="btn-primary font-display uppercase font-bold text-sm tracking-wider py-3 px-4 rounded">
+                Room Dashboard →
+              </button>
+              <button onclick="resetTableOnly()" class="border border-gray-300 text-gray-700 hover:border-juveBlack hover:text-juveBlack font-display uppercase font-bold text-sm tracking-wider py-3 px-4 rounded transition">
                 Play Again
               </button>
             </div>
@@ -415,32 +424,23 @@
         </div>
       </div>
 
-      <!-- Silent Live Tracker Cards -->
-      <div>
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-display text-xl font-bold uppercase text-juveBlack">Submitted Academies (<span id="submittedCount">0</span> / 5)</h3>
-          <span class="text-xs text-gray-500">All radars unlock automatically upon submission</span>
-        </div>
-        <div id="adminTablesGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-          <!-- Populated by JS -->
+      <!-- 3 Most Divisive Crossroads (Kept, Prominent) -->
+      <div class="bg-white p-6 rounded card-shadow border-t-4 border-juveGold">
+        <h3 class="font-display text-2xl font-bold uppercase mb-1">3 Most Divisive Crossroads</h3>
+        <p class="text-xs text-gray-500 mb-4">Automatically detected scenarios where participants split their decisions — ideal for plenary debate.</p>
+        <div id="divisiveContainer" class="grid md:grid-cols-3 gap-4">
+          <p class="text-sm text-gray-400 italic col-span-full">Waiting for at least 2 submissions to calculate splits...</p>
         </div>
       </div>
 
-      <!-- Comparative Overlaid Radar + Divisive Crossroads -->
-      <div class="grid lg:grid-cols-12 gap-6">
-        <div class="lg:col-span-6 bg-white p-6 rounded card-shadow border-t-4 border-juveBlack">
-          <h3 class="font-display text-2xl font-bold uppercase mb-1">All Tables Overlaid</h3>
-          <p class="text-xs text-gray-500 mb-4">Visualizing what each Academy protected vs. sacrificed (Dashed Gold = KPI 60).</p>
-          <div id="overlaidRadarContainer" class="flex justify-center"></div>
-          <div id="overlaidLegend" class="flex flex-wrap justify-center gap-3 mt-3 text-xs"></div>
+      <!-- All Submitted Radars (No 5-table limit) -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-display text-xl font-bold uppercase text-juveBlack">Submitted Results (<span id="submittedCount">0</span>)</h3>
+          <span class="text-xs text-gray-500">All radars displayed automatically (scales to 20–30+ coaches)</span>
         </div>
-
-        <div class="lg:col-span-6 bg-white p-6 rounded card-shadow border-t-4 border-juveGold">
-          <h3 class="font-display text-2xl font-bold uppercase mb-1">3 Most Divisive Crossroads</h3>
-          <p class="text-xs text-gray-500 mb-4">Automatically detected scenarios where tables split their decisions — ideal for plenary debate.</p>
-          <div id="divisiveContainer" class="space-y-4">
-            <p class="text-sm text-gray-400 italic">Waiting for at least 2 tables to submit results...</p>
-          </div>
+        <div id="adminTablesGrid" class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          <!-- Populated by JS -->
         </div>
       </div>
     </section>
@@ -496,8 +496,7 @@
     }
 
     /*****************************************************************
-     * 2. DATA: BEHAVIORS, SCENARIOS (SCENARIO 6 ALIGNED TO SLIDE),
-     *          MIRROR QUESTIONS WITH EXPLICIT LABELS, AND ARCHETYPES
+     * 2. DATA: BEHAVIORS, SCENARIOS, MIRROR QUESTIONS, ARCHETYPES
      *****************************************************************/
     const BEHAVIORS_LIST = [
       'Quick decision-making in tight spaces',
@@ -671,16 +670,16 @@
       academyName: '',
       behaviors: [],
       scores: { ID_TEC: 50, CONT_MET: 50, BASE_MOT: 50, SOST_ECO: 50, TEN_AMB: 50 },
-      choices: {}, // { 1: 'A', 2: 'C', ... }
+      choices: {},
       currentScenarioIdx: 0,
-      mirrorAnswers: {}, // { 1: true/false, ... }
+      mirrorAnswers: {},
       contradictions: [],
       archetype: '',
       timerSeconds: 20 * 60,
       timerInterval: null
     };
 
-    let pendingOption = null; // { sc, opt, btn }
+    let pendingOption = null;
 
     /*****************************************************************
      * 4. INITIALIZATION & NAVIGATION
@@ -946,7 +945,6 @@
     async function finalizeSeason() {
       if (state.timerInterval) clearInterval(state.timerInterval);
 
-      // Evaluate Mirror contradictions
       state.contradictions = [];
       const chosenKeys = Object.entries(state.choices).map(([id, code]) => `${id}${code}`);
       MIRROR_QUESTIONS.forEach(q => {
@@ -961,7 +959,6 @@
 
       state.archetype = computeArchetype(state.scores);
 
-      // Render Verdict View
       document.getElementById('verdictAcademyName').textContent = state.academyName;
       document.getElementById('verdictBehaviors').textContent = 'Non-Negotiables: ' + state.behaviors.join(' · ');
       document.getElementById('verdictArchetype').textContent = state.archetype;
@@ -1007,7 +1004,6 @@
         `;
       }
 
-      // Build Payload & Save
       const payload = {
         room_code: ROOM_CODE,
         academy_name: state.academyName,
@@ -1021,6 +1017,10 @@
 
       await saveSubmission(payload);
       switchMode('verdict');
+    }
+
+    function downloadMyReport() {
+      window.print();
     }
 
     async function saveSubmission(payload) {
@@ -1120,17 +1120,21 @@
 
     /*****************************************************************
      * 10. ADMIN / PROJECTOR CONTROL ROOM
+     *     - All submitted radars (no 5-table limit)
+     *     - Overlaid radar section removed
+     *     - 3 Most Divisive Crossroads kept
      *****************************************************************/
     async function refreshAdminData() {
       const list = await loadSubmissions();
       document.getElementById('submittedCount').textContent = list.length;
 
+      // Render ALL submitted radars (no .slice(-5) limit)
       const grid = document.getElementById('adminTablesGrid');
       grid.innerHTML = '';
       if (list.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded border border-dashed border-gray-300 text-center text-sm text-gray-500">No tables submitted yet. Display the QR Code or click <strong>"Demo: Simulate 4 Tables"</strong> to preview the comparative dashboard.</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white p-8 rounded border border-dashed border-gray-300 text-center text-sm text-gray-500">No submissions yet. Display the QR Code or click <strong>"Demo: Simulate 4 Tables"</strong> to preview the dashboard.</div>`;
       } else {
-        list.slice(-5).forEach((t, idx) => {
+        list.forEach((t, idx) => {
           const color = TABLE_COLORS[idx % TABLE_COLORS.length];
           const card = document.createElement('div');
           card.className = 'bg-white rounded p-3.5 card-shadow border-t-4';
@@ -1147,25 +1151,10 @@
         });
       }
 
-      const overlaid = document.getElementById('overlaidRadarContainer');
-      const legend = document.getElementById('overlaidLegend');
-      if (list.length > 0) {
-        const series = list.slice(-5).map((t, i) => ({
-          name: t.academy_name,
-          scores: t.scores,
-          color: TABLE_COLORS[i % TABLE_COLORS.length],
-          fillOpacity: 0.08
-        }));
-        overlaid.innerHTML = buildRadarSVG(series, 380);
-        legend.innerHTML = series.map(s => `<span class="inline-flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-sm inline-block" style="background:${s.color}"></span>${s.name}</span>`).join('');
-      } else {
-        overlaid.innerHTML = `<div class="py-16 text-sm text-gray-400 italic">Waiting for submissions...</div>`;
-        legend.innerHTML = '';
-      }
-
+      // Compute 3 Most Divisive Crossroads across ALL submissions
       const divBox = document.getElementById('divisiveContainer');
       if (list.length < 2) {
-        divBox.innerHTML = `<p class="text-sm text-gray-400 italic">Waiting for at least 2 tables to submit results...</p>`;
+        divBox.innerHTML = `<p class="text-sm text-gray-400 italic col-span-full">Waiting for at least 2 submissions to calculate splits...</p>`;
         return;
       }
 
@@ -1182,12 +1171,12 @@
       }).sort((a, b) => b.diversity - a.diversity).slice(0, 3);
 
       divBox.innerHTML = splits.map(item => `
-        <div class="p-3.5 bg-juveGray rounded border border-juveBorder">
+        <div class="p-4 bg-juveGray rounded border border-juveBorder">
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <span class="text-xs font-bold uppercase text-juveGold">${item.sc.month}</span>
             <span class="text-[10px] font-bold uppercase text-gray-500">Lead: ${item.sc.lead}</span>
           </div>
-          <div class="font-display text-lg font-bold uppercase text-juveBlack mb-2">${item.sc.title}</div>
+          <div class="font-display text-lg font-bold uppercase text-juveBlack mb-3">${item.sc.title}</div>
           <div class="grid grid-cols-3 gap-2 text-center text-xs font-bold">
             <div class="bg-white py-1.5 rounded border border-gray-200">Opt A: <span class="text-juveBlack">${item.counts.A}</span></div>
             <div class="bg-white py-1.5 rounded border border-gray-200">Opt B: <span class="text-juveBlack">${item.counts.B}</span></div>
@@ -1228,7 +1217,7 @@
     }
 
     async function clearAllSubmissions() {
-      if (!confirm('Clear all submitted tables from this session?')) return;
+      if (!confirm('Clear all submitted results from this session?')) return;
       localStorage.removeItem('im_submissions');
       if (isCloudConnected && supabaseClient) {
         await supabaseClient.from(TABLE_NAME).delete().eq('room_code', ROOM_CODE);
